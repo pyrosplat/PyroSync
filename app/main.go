@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-var version = "1.8.2"
+var version = "1.10.0"
 
 //go:embed web/ui.html
 var uiFile []byte
@@ -242,7 +242,17 @@ func (e *Engine) handler(addr string) http.Handler {
 		}
 		return detect(g, hub), nil
 	})
-	api("folder", func(q map[string]string) (any, error) { return then(e.setFolder(q["game"], q["path"]), "") })
+	api("folder", func(q map[string]string) (any, error) {
+		switch q["mode"] {
+		case "add":
+			return then(e.placeFolder(q["game"], "", q["path"], true), "")
+		case "change":
+			return then(e.placeFolder(q["game"], q["key"], q["path"], false), "")
+		case "remove":
+			return then(e.dropFolder(q["game"], q["key"]), "")
+		}
+		return then(e.setFolder(q["game"], q["path"]), "")
+	})
 	api("sync", func(q map[string]string) (any, error) { return then(nil, q["game"]) })
 	api("resolve", func(q map[string]string) (any, error) { return then(e.resolve(q["game"], q["choice"]), "") })
 	api("restore", func(q map[string]string) (any, error) { return then(e.restore(q["game"], q["version"]), "") })
@@ -319,10 +329,10 @@ func (e *Engine) history(id string) (any, error) {
 			continue // it was picked, so it is already listed
 		}
 		name, pinned := pins[s.ID]
-		out = append(out, HistoryItem{s.ID, s.Device, s.Time, s.Saved, s.Size, s.Label, s.Reason, slices.Contains(hs, s), false, pinned, name})
+		out = append(out, HistoryItem{s.ID, s.from(), s.Time, s.Saved, s.Size, s.Label, s.Reason, slices.Contains(hs, s), false, pinned, name})
 	}
 	for _, s := range e.backups(id) {
-		out = append(out, HistoryItem{s.ID, s.Device, s.Time, s.Saved, s.Size, s.Label, "", false, true, false, ""})
+		out = append(out, HistoryItem{s.ID, s.from(), s.Time, s.Saved, s.Size, s.Label, "", false, true, false, ""})
 	}
 	return out, nil
 }

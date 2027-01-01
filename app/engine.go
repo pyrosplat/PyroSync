@@ -31,13 +31,17 @@ type Game struct {
 
 type LocalGame struct {
 	Folder   string   `json:"folder"`
-	Base     string   `json:"base"`            // the snapshot this device last matched
-	BaseHash string   `json:"baseHash"`        // and what its files hashed to
-	Allow    string   `json:"allow,omitempty"` // a doubtful save somebody said is fine
-	Rules    []string `json:"rules"`           // what was left out when BaseHash was made
-	Applying string   `json:"applying"`        // backup to go back to if we were cut off mid-download
+	Format   string   `json:"format,omitempty"` // the converter for a launcher with its own save format
+	Base     string   `json:"base"`             // the snapshot this device last matched
+	BaseHash string   `json:"baseHash"`         // and what its files hashed to
+	Allow    string   `json:"allow,omitempty"`  // a doubtful save somebody said is fine
+	Rules    []string `json:"rules"`            // what was left out when BaseHash was made
+	Applying string   `json:"applying"`         // backup to go back to if we were cut off mid-download
 	Warn     *Warn    `json:"warn,omitempty"`
 	Art      bool     `json:"art"` // a cover was already looked for
+
+	Key  string       `json:"key,omitempty"`  // tells a game's extra folders apart
+	More []*LocalGame `json:"more,omitempty"` // other folders here that get the same saves
 }
 
 type Config struct {
@@ -71,11 +75,14 @@ type Choice struct {
 	Saved  int64  `json:"saved"`
 	Size   int64  `json:"size"`
 	Label  string `json:"label"`
+	Via    string `json:"via,omitempty"` // which of this device's folders, if it has several
+	hash   string
 }
 
 type GameState struct {
 	Game
 	Folder  string    `json:"folder"`
+	Format  string    `json:"format"` // the launcher whose saves are converted
 	Status  string    `json:"status"`
 	Detail  string    `json:"detail"`
 	Running bool      `json:"running"`
@@ -94,6 +101,8 @@ type GameState struct {
 	Stored  int64     `json:"stored"` // space its history uses
 	Size    int64     `json:"size"`   // of the saves on this device
 	Mods    *ModState `json:"mods"`
+
+	Folders []FolderState `json:"folders"`
 }
 
 type DeviceGame struct {
@@ -196,7 +205,9 @@ type Engine struct {
 	cache map[string]cached
 	log   []LogLine
 	quiet bool // look only: write nothing
-	files map[string]cachedJSON
+
+	convSig map[string]string // what each converted launcher had at the last look
+	files   map[string]cachedJSON
 
 	logDirty bool
 
@@ -250,8 +261,14 @@ const keepNewest, keepDays, keepBackups, keepLog = 20, 30, 10, 500
 
 var builtins = []Game{
 	{ID: "gta6", Name: "Grand Theft Auto VI", Builtin: true,
-		// larp.exe / larp-znver5.exe: larp-more-better; vodka.exe: VODKA and its forks.
-		Procs: []string{"larp.exe", "larp-znver5.exe", "vodka.exe", "pengvin", "pengvin.exe"},
+		// The programs the game runs in, one or more for each launcher.
+		Procs: []string{"larp.exe", "larp-znver5.exe", "vodka.exe", "pengvin", "pengvin.exe", "cnf.exe",
+			"darner.exe", "darner-3d-rtx-pareto-residency.exe", "justcity.exe", "victory.exe", "victory-amd.exe", "revive-runtime.exe",
+			"vodka-continued.exe", "vodka-native.exe", "minixs.exe", "bandaid.exe", "revictory-rdna3.exe", "leonida.exe", "leila.exe",
+			"kestrel-next.exe", "kestrel-native.exe", "darlinglucia.exe", "kelvaroq-engine.exe", "yotikz.exe", "clancy.exe", "clancy-game.exe",
+			"wingvin.exe", "palmline.exe", "tequila.exe", "vcrr.exe", "coroq-engine.exe", "coroq-engine-znver4.exe", "coroq-engine-znver5.exe",
+			"suspect-classic.exe", "suspect-classic-znver5.exe", "suspect-native.exe", "victory-suspect.exe", "victory-suspect-znver5.exe",
+			"victory-suspect-native.exe", "shadder-v10-engine.exe", "shadder-v11-engine.exe", "shadder-v12-engine.exe"},
 		// v<N>.new / <slot>.gone are half-made or deleted saves; the settings container stays per device.
 		Fixed:   []string{"*.new", "*.gone"},
 		Exclude: []string{"*.new", "*.gone", "SettingsProfileSettings*"}},
@@ -260,7 +277,7 @@ var builtins = []Game{
 }
 
 func newEngine(dir string) (*Engine, error) {
-	e := &Engine{dir: dir, watch: map[string]*watch{}, cache: map[string]cached{}, files: map[string]cachedJSON{},
+	e := &Engine{dir: dir, watch: map[string]*watch{}, cache: map[string]cached{}, convSig: map[string]string{}, files: map[string]cachedJSON{},
 		settle: 8 * time.Second, playSettle: time.Minute, playEvery: 10 * time.Minute, running: processes, detect: detect, input: lastInput, folderWait: time.Minute}
 	e.mods = newModWork()
 	e.pace.wake = make(chan bool, 1)
@@ -571,15 +588,16 @@ func (e *Engine) clock(g Game, w *watch, now time.Time) {
 }
 
 func (e *Engine) look(g Game, lg *LocalGame, isRunning bool) (*watch, error) {
-	w := e.watch[g.ID]
+	w := e.watch[lg.at(g.ID)]
 	if w == nil {
 		w = &watch{changed: time.Now()}
-		e.watch[g.ID] = w
+		e.watch[lg.at(g.ID)] = w
 	}
 	now := time.Now()
 	// A launcher that just opened may be about to start the game, so saves are left alone, but no time counts yet.
 	counts := isRunning && !e.starting(g)
-	if counts && !e.quiet {
+	lead := e.leads(g.ID, lg) // play time counts once, however many folders there are
+	if lead && counts && !e.quiet {
 		e.clock(g, w, now)
 		w.last = nil
 	}
@@ -592,10 +610,13 @@ func (e *Engine) look(g Game, lg *LocalGame, isRunning bool) (*watch, error) {
 	if w.counted && !counts {
 		w.left = now
 		done := w.open
-		w.last, w.check, w.idle = &done, now.Add(e.folderWait), false
+		if lead {
+			w.last, w.check = &done, now.Add(e.folderWait)
+		}
+		w.idle = false
 		e.statsDirty = true
 	}
-	if w.seen && w.counted != counts {
+	if lead && w.seen && w.counted != counts {
 		if counts {
 			e.say(g, "started playing")
 		} else {
@@ -603,7 +624,11 @@ func (e *Engine) look(g Game, lg *LocalGame, isRunning bool) (*watch, error) {
 		}
 	}
 	w.running, w.counted, w.seen = isRunning, counts, true
-	files, err := listFiles(lg.Folder, g.Exclude)
+	if err := e.convertIn(g, lg, isRunning); err != nil {
+		return w, err
+	}
+	root := e.root(g, lg)
+	files, err := listFiles(root, g.Exclude)
 	if err != nil {
 		return w, err
 	}
@@ -612,11 +637,11 @@ func (e *Engine) look(g Game, lg *LocalGame, isRunning bool) (*watch, error) {
 		if w.sig != "" {
 			w.changed = time.Now()
 		}
-		h, err := hashAll(lg.Folder, files)
+		h, err := hashAll(root, files)
 		if err != nil {
 			return w, err
 		}
-		w.sig, w.hash, w.files, w.label = sig, h, files, label(lg.Folder, g.ID, files)
+		w.sig, w.hash, w.files, w.label = sig, h, files, label(root, g.ID, files)
 	}
 	w.rules = g.Exclude
 	if w.last != nil && !isRunning && now.After(w.check) {
@@ -667,16 +692,10 @@ func (e *Engine) tick(force string) {
 	settled, anyone, soon := true, false, false
 	for _, g := range e.games() {
 		gs := GameState{Game: g}
-		if lg := e.cfg.Games[g.ID]; lg != nil && lg.Folder != "" {
-			gs.Folder = lg.Folder
-			gs.Running = e.isRunning(g, procs)
-			e.step(g, lg, &gs, !on, asked || force == "*" || force == g.ID)
-			gs.Base, gs.Warn = lg.Base, lg.Warn
-			if w := e.watch[g.ID]; w != nil {
-				gs.Idle = w.idle && w.counted
-				gs.Size = total(w.files)
+		if lgs := e.folders(g.ID); len(lgs) > 0 {
+			soon = e.stepAll(g, &gs, e.isRunning(g, procs), !on, asked || force == "*" || force == g.ID) || soon
+			if w := e.watch[lgs[0].at(g.ID)]; w != nil {
 				anyone = anyone || w.counted
-				soon = e.farewell(g, lg, &gs, w) || soon
 			}
 			settled = settled && gs.Status != "settling" && gs.Status != "arriving"
 		} else {
@@ -744,7 +763,7 @@ func (e *Engine) step(g Game, lg *LocalGame, gs *GameState, noHub, force bool) {
 	if lg.Applying != "" && !gs.Running {
 		s, err := readSnapshot(folder{}, lg.Applying)
 		if err == nil {
-			err = mirror(s, lg.Folder, g)
+			err = e.write(g, lg, s)
 		}
 		if err != nil {
 			fail(fmt.Errorf("A download was cut off and putting your saves back failed: %w", err))
@@ -802,7 +821,10 @@ func (e *Engine) step(g Game, lg *LocalGame, gs *GameState, noHub, force bool) {
 			w.conflict = gs.Status == "conflict"
 		}
 	}()
-	local := Choice{ID: "local", Device: e.cfg.Device, Saved: gs.Saved, Size: total(w.files), Label: w.label}
+	local := Choice{ID: "local", Device: e.cfg.Device, Saved: gs.Saved, Size: total(w.files), Label: w.label, Via: e.via(g.ID, lg), hash: w.hash}
+	if local.Via != "" {
+		local.ID = "local:" + lg.Key
+	}
 	switch todo, head := decide(g, lg, w, hs, all); todo {
 	case "none":
 		gs.Status = "empty"
@@ -841,7 +863,11 @@ func (e *Engine) step(g Game, lg *LocalGame, gs *GameState, noHub, force bool) {
 			fail(err)
 			return
 		}
-		e.say(g, "uploaded this device's saves")
+		if v := e.via(g.ID, lg); v != "" {
+			e.say(g, "uploaded this device's saves from %s", v)
+		} else {
+			e.say(g, "uploaded this device's saves")
+		}
 		gs.Status, gs.Heads, gs.Count = "ok", []string{s.ID}, gs.Count+1
 	case "down":
 		gs.Detail = head.Device
@@ -857,7 +883,9 @@ func (e *Engine) step(g Game, lg *LocalGame, gs *GameState, noHub, force bool) {
 			fail(err)
 			return
 		}
-		if head.DeviceID == e.cfg.DeviceID {
+		if v := e.via(g.ID, lg); v != "" && (head.DeviceID == e.cfg.DeviceID || !e.leads(g.ID, lg)) {
+			e.say(g, "updated the saves in %s", v)
+		} else if head.DeviceID == e.cfg.DeviceID {
 			e.say(g, "updated the saves here")
 		} else {
 			e.say(g, "downloaded newer saves from %s", head.Device)
@@ -879,20 +907,24 @@ func (e *Engine) step(g Game, lg *LocalGame, gs *GameState, noHub, force bool) {
 			gs.Choices = append(gs.Choices, local)
 		}
 		for _, h := range hs {
-			gs.Choices = append(gs.Choices, Choice{h.ID, h.Device, h.Saved, h.Size, h.Label})
+			gs.Choices = append(gs.Choices, Choice{ID: h.ID, Device: h.from(), Saved: h.Saved, Size: h.Size, Label: h.Label})
 		}
-		if !w.conflict {
+		asked := slices.ContainsFunc(e.folders(g.ID), func(x *LocalGame) bool {
+			o := e.watch[x.at(g.ID)]
+			return o != nil && o.conflict
+		})
+		if !asked {
 			w.conflict = true
 			e.tell(g.Name+": which saves do you want to keep?", "Open PyroSync here or on your phone to choose.")
 			if gs.Detail == "gone" {
 				e.say(g, "needs your choice: the saves are gone from this device")
 			} else {
-				e.say(g, "needs your choice: saves were played separately on two devices")
+				e.say(g, "needs your choice: these saves were played separately")
 			}
 		}
 		// Share this side too, so the choice can also be made on the phone.
 		if !known && len(w.files) > 0 && !slices.ContainsFunc(waiting(all), func(s *Snapshot) bool {
-			return s.DeviceID == e.cfg.DeviceID && g.here(w, s)
+			return s.DeviceID == e.cfg.DeviceID && s.Place == lg.Key && g.here(w, s)
 		}) {
 			wait, every := e.settle, time.Duration(0)
 			if gs.Running {
@@ -965,7 +997,7 @@ func (e *Engine) newFile(s *Snapshot) string {
 	return fmt.Sprintf("%s/snapshots/%06d-%s-%s-%s.zip", gameDir(s.Game), s.Seq, time.Unix(s.Time, 0).UTC().Format("20060102T150405"), e.cfg.DeviceID, s.ID)
 }
 
-// waiting lists the newest unsettled side each device has shared during a conflict.
+// waiting lists the newest unsettled side each folder of each device has shared during a conflict.
 func waiting(all []*Snapshot) (out []*Snapshot) {
 	settled := map[string]bool{}
 	for _, s := range all {
@@ -977,8 +1009,8 @@ func waiting(all []*Snapshot) (out []*Snapshot) {
 	}
 	done := map[string]bool{}
 	for i := len(all) - 1; i >= 0; i-- {
-		if s := all[i]; s.Aside && s.Reason == "waiting" && !settled[s.ID] && !done[s.DeviceID] {
-			done[s.DeviceID] = true
+		if s := all[i]; s.Aside && s.Reason == "waiting" && !settled[s.ID] && !done[s.DeviceID+"/"+s.Place] {
+			done[s.DeviceID+"/"+s.Place] = true
 			out = append(out, s)
 		}
 	}
@@ -989,21 +1021,21 @@ func (e *Engine) push(g Game, lg *LocalGame, w *watch, parents []*Snapshot, reas
 	defer e.startWork(g, "up")()
 	now := time.Now()
 	s := &Snapshot{ID: newID(8), Game: g.ID, DeviceID: e.cfg.DeviceID, Device: e.cfg.Device, Time: now.Unix(),
-		Saved: newest(w.files), Hash: w.hash, Size: total(w.files), Label: w.label, Reason: reason, Aside: aside, Files: w.files, Exclude: w.rules}
+		Saved: newest(w.files), Hash: w.hash, Size: total(w.files), Label: w.label, Reason: reason, Aside: aside, Files: w.files, Exclude: w.rules, Place: lg.Key, Via: e.via(g.ID, lg)}
 	if !aside { // it settles what this device was asking about
 		all, _, err := e.snapshots(g.ID)
 		if err != nil {
 			return nil, err
 		}
 		for _, x := range waiting(all) {
-			if x.DeviceID == e.cfg.DeviceID {
+			if x.DeviceID == e.cfg.DeviceID && (x.Place == lg.Key || reason == "kept" || !e.stillAsking(g.ID, x.Place)) {
 				parents = append(slices.Clone(parents), x)
 			}
 		}
 	}
 	s.descend(parents)
 	s.st, s.file = e.hub, e.newFile(s)
-	if err := writeSnapshot(s.st, s.file, lg.Folder, s); err != nil {
+	if err := writeSnapshot(s.st, s.file, e.root(g, lg), s); err != nil {
 		return nil, err
 	}
 	if !aside {
@@ -1026,11 +1058,11 @@ func (e *Engine) backup(g Game, lg *LocalGame, w *watch) (string, error) {
 	s := &Snapshot{ID: newID(8), Game: g.ID, DeviceID: e.cfg.DeviceID, Device: e.cfg.Device, Time: now.Unix(),
 		Saved: newest(w.files), Seq: 1, Hash: w.hash, Size: total(w.files), Label: w.label, Files: w.files, Exclude: w.rules}
 	dst := filepath.Join(e.backupDir(g.ID), fmt.Sprintf("%06d-%s-%s-%s.zip", 1, now.UTC().Format("20060102T150405"), e.cfg.DeviceID, s.ID))
-	if err := writeSnapshot(folder{}, filepath.ToSlash(dst), lg.Folder, s); err != nil {
+	if err := writeSnapshot(folder{}, filepath.ToSlash(dst), e.root(g, lg), s); err != nil {
 		return "", err
 	}
 	old := e.backups(g.ID)
-	for i := keepBackups; i < len(old); i++ {
+	for i := keepBackups * max(1, len(e.folders(g.ID))); i < len(old); i++ {
 		os.Remove(old[i].file)
 	}
 	return dst, nil
@@ -1076,13 +1108,13 @@ func (e *Engine) pull(g Game, lg *LocalGame, w *watch, s *Snapshot) error {
 		lg.Applying = ""
 		return err
 	}
-	if err := mirror(s, lg.Folder, g); err != nil {
+	if err := e.write(g, lg, s); err != nil {
 		if bak == "" {
 			return err
 		}
 		b, e2 := readSnapshot(folder{}, bak)
 		if e2 == nil {
-			e2 = mirror(b, lg.Folder, g)
+			e2 = e.write(g, lg, b)
 		}
 		if e2 != nil {
 			return fmt.Errorf("Download failed (%v), and putting your saves back failed too. They are safe in %s", err, bak)
@@ -1091,15 +1123,16 @@ func (e *Engine) pull(g Game, lg *LocalGame, w *watch, s *Snapshot) error {
 		e.save()
 		return fmt.Errorf("Download failed, so your saves were put back: %w", err)
 	}
-	files, err := listFiles(lg.Folder, g.Exclude)
+	root := e.root(g, lg)
+	files, err := listFiles(root, g.Exclude)
 	if err != nil {
 		return err
 	}
-	h, err := hashAll(lg.Folder, files)
+	h, err := hashAll(root, files)
 	if err != nil {
 		return err
 	}
-	w.files, w.sig, w.hash, w.label = files, signature(files), h, label(lg.Folder, g.ID, files)
+	w.files, w.sig, w.hash, w.label = files, signature(files), h, label(root, g.ID, files)
 	w.rules = g.Exclude
 	lg.Applying, lg.Base, lg.BaseHash, lg.Rules = "", id, h, g.Exclude
 	return e.save()
@@ -1138,8 +1171,14 @@ func (e *Engine) prune(id string) {
 	}
 }
 
-// ready gets a game's current picture for a button press.
+// ready gets a game's current picture for a button press, from its first folder.
 func (e *Engine) ready(id string) (g Game, lg *LocalGame, w *watch, all []*Snapshot, err error) {
+	lg = e.cfg.Games[id]
+	g, w, all, err = e.readyAt(id, lg)
+	return
+}
+
+func (e *Engine) readyAt(id string, lg *LocalGame) (g Game, w *watch, all []*Snapshot, err error) {
 	if msg := e.hubErr(); msg != "" {
 		err = errors.New(msg)
 		return
@@ -1147,7 +1186,6 @@ func (e *Engine) ready(id string) (g Game, lg *LocalGame, w *watch, all []*Snaps
 	if g, err = e.game(id); err != nil {
 		return
 	}
-	lg = e.cfg.Games[id]
 	if lg == nil || lg.Folder == "" {
 		err = errors.New("Choose this game's save folder first.")
 		return
@@ -1166,46 +1204,6 @@ func (e *Engine) ready(id string) (g Game, lg *LocalGame, w *watch, all []*Snaps
 	}
 	all, _, err = e.snapshots(id)
 	return
-}
-
-// resolve settles a conflict. The saves not picked stay in the history.
-func (e *Engine) resolve(id, choice string) error {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	g, lg, w, all, err := e.ready(id)
-	if err != nil {
-		return err
-	}
-	hs := heads(all)
-	if choice == "local" {
-		if len(w.files) == 0 {
-			return errors.New("There are no saves on this device to keep.")
-		}
-		if _, err := e.push(g, lg, w, hs, "kept", false); err != nil {
-			return err
-		}
-		e.say(g, "kept this device's saves")
-		return nil
-	}
-	i := slices.IndexFunc(hs, func(s *Snapshot) bool { return s.ID == choice })
-	if i < 0 {
-		return errors.New("A newer version arrived. Check the choices again.")
-	}
-	if len(w.files) > 0 && !slices.ContainsFunc(all, func(s *Snapshot) bool { return g.here(w, s) }) {
-		if _, err := e.push(g, lg, w, hs, "aside", true); err != nil {
-			return err
-		}
-	}
-	if err := e.pull(g, lg, w, hs[i]); err != nil {
-		return err
-	}
-	if len(hs) > 1 {
-		if _, err := e.push(g, lg, w, hs, "kept", false); err != nil {
-			return err
-		}
-	}
-	e.say(g, "kept the saves from %s", hs[i].Device)
-	return nil
 }
 
 // restore brings back an old version and makes it the newest for every device.
@@ -1311,8 +1309,8 @@ func (e *Engine) setHubAs(typed, user, pass string) (err error) {
 		if fi, err := os.Stat(hub); err != nil || !fi.IsDir() || !filepath.IsAbs(hub) {
 			return errors.New("That folder doesn't exist on this device.")
 		}
-		for _, lg := range e.cfg.Games {
-			if lg.Folder != "" && (inside(hub, lg.Folder) || inside(lg.Folder, hub)) {
+		for _, lg := range e.allFolders() {
+			if inside(hub, lg.Folder) || inside(lg.Folder, hub) {
 				return errors.New("The shared folder can't be inside a game's save folder, or the other way round.")
 			}
 		}
@@ -1346,7 +1344,7 @@ func (e *Engine) setHubAs(typed, user, pass string) (err error) {
 		e.files, e.logDirty, e.updates, e.statsDirty = map[string]cachedJSON{}, true, nil, true
 		e.statsSent = ""
 		e.cfg.Shared, e.cfg.Request, e.cfg.Known = Shared{}, "", nil
-		for _, lg := range e.cfg.Games { // another shared folder has another history
+		for _, lg := range e.allFolders() { // another shared folder has another history
 			lg.Base, lg.BaseHash = "", ""
 		}
 		for _, lg := range e.cfg.Mods {
@@ -1356,7 +1354,19 @@ func (e *Engine) setHubAs(typed, user, pass string) (err error) {
 	return e.save()
 }
 
+// setFolder chooses a game's save folder, or the first of several. No folder stops syncing the game here.
 func (e *Engine) setFolder(id, dir string) error {
+	e.mu.Lock()
+	key := ""
+	if lg := e.cfg.Games[id]; lg != nil {
+		key = lg.Key
+	}
+	e.mu.Unlock()
+	return e.placeFolder(id, key, dir, false)
+}
+
+// placeFolder changes the folder with that key, or adds one more.
+func (e *Engine) placeFolder(id, key, dir string, more bool) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.hubErr() == "" {
@@ -1366,20 +1376,35 @@ func (e *Engine) setFolder(id, dir string) error {
 	if err != nil {
 		return err
 	}
-	lg := e.cfg.Games[id]
+	all := e.folders(id)
+	if dir == "" {
+		if e.applying(id) {
+			return errors.New("Still putting back your earlier saves. Try again in a moment.")
+		}
+		e.dropFolders(id)
+		return e.save()
+	}
+	var lg *LocalGame
+	if more = more && len(all) > 0; !more {
+		if i := slices.IndexFunc(all, func(x *LocalGame) bool { return x.Key == key }); i >= 0 {
+			lg = all[i]
+		} else if len(all) > 0 {
+			return errors.New("That folder isn't synced any more.")
+		}
+	}
 	if lg != nil && lg.Applying != "" {
 		return errors.New("Still putting back your earlier saves. Try again in a moment.")
-	}
-	if dir == "" {
-		delete(e.cfg.Games, id)
-		delete(e.watch, id)
-		return e.save()
 	}
 	dir = filepath.Clean(strings.TrimSpace(dir))
 	if !filepath.IsAbs(dir) {
 		return errors.New("Give the full path of the folder.")
 	}
-	if id == "gta6" {
+	conv, dir := converterFor(id, dir)
+	if conv != nil {
+		if _, err := conv.files(dir); err != nil {
+			return err
+		}
+	} else if id == "gta6" {
 		var ok bool
 		if dir, ok = gtaSaves(dir); !ok {
 			return errors.New("There's no GTA VI data (7952987A) in that folder. Start the game once and save, or choose the runner's data folder.")
@@ -1399,6 +1424,11 @@ func (e *Engine) setFolder(id, dir string) error {
 			return errors.New("That overlaps with a mods folder that already syncs.")
 		}
 	}
+	for _, x := range all {
+		if x != lg && samePlace(dir, x.Folder) {
+			return errors.New("That folder syncs here already.")
+		}
+	}
 	if _, err := listFiles(dir, g.Exclude); err != nil {
 		return err
 	}
@@ -1406,11 +1436,28 @@ func (e *Engine) setFolder(id, dir string) error {
 		lg.Warn = nil
 	}
 	if lg == nil || lg.Folder != dir {
-		e.cfg.Games[id] = &LocalGame{Folder: dir}
+		was, next := lg, LocalGame{Folder: dir}
+		if conv != nil {
+			next.Format = conv.ID
+		}
+		switch {
+		case was != nil: // same place in the list, but another folder has nothing to do with the old one
+			next.Key, next.More, next.Art = was.Key, was.More, was.Art
+			*was = next
+			lg = was
+		case more:
+			next.Key = newID(4)
+			lg = &next
+			all[0].More = append(all[0].More, lg)
+		default:
+			lg = &next
+			e.cfg.Games[id] = lg
+		}
+		e.forgetConverted(lg.at(id))
 		if !slices.ContainsFunc(e.stats.Marks, func(m Mark) bool { return m.G == id && m.Kind == "added" }) {
 			e.mark(Mark{G: id, T: time.Now().Unix(), Kind: "added"})
 		}
-		delete(e.watch, id)
+		delete(e.watch, lg.at(id))
 	}
 	return e.save()
 }

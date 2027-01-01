@@ -55,7 +55,9 @@ type Snapshot struct {
 	Aside     bool       `json:"aside,omitempty"` // the side not chosen; kept for history only
 	Ancestors []string   `json:"ancestors"`
 	Files     []FileInfo `json:"files"`
-	Exclude   []string   `json:"exclude"` // what was left out when it was made
+	Place     string     `json:"place,omitempty"` // which of the device's folders it came from
+	Via       string     `json:"via,omitempty"`   // and what that is called
+	Exclude   []string   `json:"exclude"`         // what was left out when it was made
 
 	st     storage
 	file   string

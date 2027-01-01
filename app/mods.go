@@ -974,9 +974,9 @@ func (e *Engine) setMods(id, dir string) error {
 	if _, local := e.hub.(folder); local && e.cfg.Hub != "" && overlaps(dir, e.cfg.Hub) {
 		return errors.New("That's the shared folder. Choose the folder the game loads mods from.")
 	}
-	for other, lg := range e.cfg.Games {
-		if lg.Folder != "" && overlaps(dir, lg.Folder) {
-			if o, err := e.game(other); err == nil {
+	for _, lg := range e.allFolders() {
+		if overlaps(dir, lg.Folder) {
+			if o, err := e.game(lg.id); err == nil {
 				return fmt.Errorf("That overlaps with the saves of %s, which already sync. Choose a separate mods folder.", o.Name)
 			}
 		}

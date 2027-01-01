@@ -1,0 +1,43 @@
+# Builds, signs and drafts a release when a tag such as v1.9.0 is pushed. Nothing is public until you publish the draft.
+# Secrets: RELEASE_KEY (release.key), KEYSTORE_BASE64 (pyrosync.keystore as base64), KEYSTORE_PASSWORD (password.txt).
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aapt dalvik-exchange zipalign apksigner
+          jar="$ANDROID_HOME/platforms/android-34/android.jar"
+          [ -f "$jar" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" >/dev/null || true
+          [ -f "$jar" ]
+          echo "ANDROID_JAR=$jar" >> "$GITHUB_ENV"
+      - name: Build and sign
+        env:
+          RELEASE_KEY: ${{ secrets.RELEASE_KEY }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$RELEASE_KEY" ] && [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] || { echo "::error::Add the three signing secrets first"; exit 1; }
+          export KEYS="$RUNNER_TEMP/keys"; mkdir -m 700 "$KEYS"; trap 'rm -rf "$KEYS"' EXIT
+          printf '%s' "$RELEASE_KEY" > "$KEYS/release.key"
+          printf '%s' "$KEYSTORE_PASSWORD" > "$KEYS/password.txt"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -di > "$KEYS/pyrosync.keystore"
+          grep -rqF "$(go run ./tools/release public "$KEYS/release.key")" app/*.go || { echo "::error::RELEASE_KEY doesn't match the key in the app, so nobody's PyroSync would accept this update"; exit 1; }
+          bash tools/build.sh
+          [ "v$(dist/PyroSync/pyrosync -version)" = "$GITHUB_REF_NAME" ] || { echo "::error::The tag doesn't match the version in app/main.go"; exit 1; }
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/PyroSync.zip dist/PyroSync.apk --draft --verify-tag --title "PyroSync ${GITHUB_REF_NAME#v}" --generate-notes

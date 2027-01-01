@@ -161,8 +161,11 @@ func (e *Engine) snapshotNow(id, name string) error {
 		return errors.New("Choose which saves to keep first.")
 	}
 	here := func(w *watch, s *Snapshot) bool { g, err := e.game(id); return err == nil && g.here(w, s) }
-	if lg, w := e.cfg.Games[id], e.watch[id]; lg != nil && w != nil && len(w.files) > 0 && !here(w, hs[0]) {
-		return errors.New("This device's saves aren't the latest yet. Wait for them to sync, then try again.")
+	places := e.folders(id)
+	for _, lg := range places { // another folder may just be waiting for the game to close
+		if w := e.watch[lg.at(id)]; w != nil && len(w.files) > 0 && !here(w, hs[0]) && (len(places) == 1 || w.hash != lg.BaseHash) {
+			return errors.New("This device's saves aren't the latest yet. Wait for them to sync, then try again.")
+		}
 	}
 	name = strings.TrimSpace(name)
 	if r := []rune(name); len(r) > 60 {
@@ -195,7 +198,7 @@ const (
 func (e *Engine) checkFolder(g Game, lg *LocalGame, w *watch) {
 	s := w.last
 	w.last = nil
-	if newest(w.files) >= s.S-60 {
+	if max(newest(w.files), e.savedLast(g.ID)) >= s.S-60 {
 		if lg.Warn != nil {
 			lg.Warn = nil
 			e.save()
@@ -206,11 +209,15 @@ func (e *Engine) checkFolder(g Game, lg *LocalGame, w *watch) {
 		return
 	}
 	folderNow, hub := lg.Folder, e.cfg.Hub
+	var known []string
+	for _, x := range e.folders(g.ID) {
+		known = append(known, x.Folder)
+	}
 	go func() { // searching disks can take a while
 		var found *Warn
 		if g.Builtin {
 			for _, f := range e.detect(g, hub) {
-				if f.Path != folderNow && f.Saved >= s.S-60 {
+				if !slices.Contains(known, f.Path) && f.Saved >= s.S-60 {
 					found = &Warn{f.Path, f.Name}
 					break
 				}
@@ -360,8 +367,8 @@ func (e *Engine) setCopy(dir string) error {
 		if _, local := e.hub.(folder); local && (inside(dir, e.cfg.Hub) || inside(e.cfg.Hub, dir)) {
 			return errors.New("Choose a folder outside the shared one, best on another drive.")
 		}
-		for _, lg := range e.cfg.Games {
-			if lg.Folder != "" && (inside(dir, lg.Folder) || inside(lg.Folder, dir)) {
+		for _, lg := range e.allFolders() {
+			if inside(dir, lg.Folder) || inside(lg.Folder, dir) {
 				return errors.New("Choose a folder outside the game's save folder.")
 			}
 		}

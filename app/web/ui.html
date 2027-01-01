@@ -49,6 +49,7 @@ dialog::backdrop{background:#000a}
 .mods{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.mods .ok{color:var(--ok)}.mods .hot{color:var(--hot)}.mods .warn{color:var(--warn)}.mods .bad{color:var(--bad)}.rest{margin-top:8px}
 .ver{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .ver>div{flex:1;min-width:0}
+.places{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px}.places>div{display:flex;gap:8px;align-items:baseline}.places .ok{color:var(--ok)}.places .hot{color:var(--hot)}.places .warn{color:var(--warn)}.places .bad{color:var(--bad)}.place{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .folders{height:300px;overflow:auto;background:var(--field);border-radius:8px;margin:12px 0;padding:6px}
 .folders button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;min-height:38px}
 .folders button:hover{background:var(--in)}
@@ -104,6 +105,18 @@ function text(g){const n=g.detail;switch(g.status){
   case"conflict":return["warn",n==="gone"?"The saves are gone from this device":"Which saves do you want to keep?"];
   case"setup":return["","Not set up on this device"];
   default:return["bad",n||"Something went wrong"]}}
+const many=g=>(g.folders||[]).length>1,gone=g=>(g.folders||[]).filter(f=>f.status==="conflict"&&f.detail==="gone");
+function placeText(f,g){switch(f.status){
+  case"ok":return["ok","Has the latest"];
+  case"after":return["","Updates when you close the game"];
+  case"settling":case"up":return["hot","New save, uploading soon"];
+  case"behind":return["warn","Playing an older save"];
+  case"down":case"arriving":return["hot","Gets a newer save"];
+  case"conflict":return["warn",f.detail==="gone"?"No saves any more":"Needs your choice"];
+  case"held":return["warn","Needs a look"];
+  case"empty":return["","No saves yet"];
+  case"offline":return["","Not syncing right now"];
+  default:return["bad",f.detail||"Something went wrong"]}}
 const arts={};
 function cover(g){const c=arts[g.id],b=el("button",{cls:"cover",title:"Change cover",on:()=>pickArt(g)});
   if(g.art&&c&&c.v===g.art&&c.data){b.append(el("img",{src:c.data,alt:g.name+" cover"}))}else b.textContent=g.art?"":"Add cover";
@@ -119,10 +132,10 @@ function card(g){
   const line=g.status==="setup"?(g.count?"Other devices already share saves for this game.":""):g.saved?"Last saved "+when(g.saved)+(g.label?" · "+g.label:""):"";
   kids.push(el("div",{cls:"top"},el("div",{},el("h2",{},g.name,g.size>0&&el("span",{cls:"sz",title:"Size of the saves on this device",textContent:size(g.size)})),el("p",{cls:"state "+c},(["settling","arriving"].includes(g.status)||(S.work||[]).some(w=>w.game===g.name&&(w.what==="up"||w.what==="down")))&&spin(),t),line&&el("div",{cls:"dim small",textContent:line}),g.played&&g.played.total>0&&el("div",{cls:"dim small",textContent:dur(g.played.total)+" played"+(g.played.week>0?", "+dur(g.played.week)+" in the last 7 days":"")})),el("div",{cls:"row"},...btns)));
   if(g.warn)kids.push(el("div",{cls:"tip"},el("b",{textContent:"The game may be saving somewhere else"}),el("div",{textContent:"You played, but nothing new was saved in this folder."+(g.warn.path?" "+g.warn.name+" has a newer save here:":" Check that it's the folder the game really uses.")}),g.warn.path&&el("div",{cls:"path",textContent:g.warn.path}),
-    el("div",{cls:"row",style:"margin-top:10px"},g.warn.path?go("Use that folder",true,async()=>take(await api("folder",{game:g.id,path:g.warn.path}))):go("Check the folder",true,()=>find(g)),go("This one is right",false,async()=>take(await api("folder",{game:g.id,path:g.folder}))))));
+    el("div",{cls:"row",style:"margin-top:10px"},g.warn.path?go("Sync that one too",true,async()=>take(await api("folder",{game:g.id,path:g.warn.path,mode:"add"}))):go("Check the folder",true,()=>find(g)),g.warn.path&&!many(g)&&go("Use that one instead",false,async()=>take(await api("folder",{game:g.id,path:g.warn.path}))),go("This one is right",false,async()=>take(await api("folder",{game:g.id,path:g.folder}))))));
   if(g.status==="conflict"){
-    kids.push(el("p",{cls:"dim",style:"margin:12px 0 0",textContent:g.detail==="gone"?"Download them again, or choose a different folder if they moved.":"These were played separately. Whatever you don't pick stays in History."}));
-    kids.push(el("div",{cls:"pick"},...g.choices.map(x=>el("div",{},el("b",{textContent:x.id==="local"?"This device":x.device}),
+    kids.push(el("p",{cls:"dim",style:"margin:12px 0 0",textContent:g.detail==="gone"?(many(g)?gone(g).map(f=>f.name).join(" and ")+" has no saves any more. Download them again, or remove that folder in Options.":"Download them again, or choose a different folder if they moved."):"These were played separately. Whatever you don't pick stays in History."+(many(g)?" Every folder here gets the ones you keep.":"")}));
+    kids.push(el("div",{cls:"pick"},...g.choices.map(x=>el("div",{},el("b",{textContent:x.id.startsWith("local")?"This device"+(x.via?" · "+x.via:""):x.device}),
       el("span",{textContent:"Saved "+when(x.saved)}),el("span",{cls:"dim small",textContent:[x.label,size(x.size)].filter(Boolean).join(" · ")}),
       go(g.detail==="gone"?"Download these":"Keep these",false,async()=>take(await api("resolve",{game:g.id,choice:x.id})))))))}
   if(g.status==="held")kids.push(el("div",{cls:"tip"},el("b",{textContent:g.detail}),el("div",{textContent:"If you didn't expect that, put the last good save back."+(g.running?" Close the game first.":"")+" This one stays in History under backups."}),
@@ -132,6 +145,7 @@ function card(g){
     const has=(g.heads||[]).includes(x.base),ask=x.status==="conflict"||x.status==="held",fresh=x.status==="up"||x.status==="settling";
     return el("div",{cls:"stop"+(ask?" ask":has&&!fresh?" has":"")},el("b",{textContent:d.name+(me?" (this one)":""),title:d.name}),
       el("span",{cls:"dim small",textContent:ask?"Needs your choice":fresh?"Uploading soon":has?"Has the latest":"Gets it when it's next on"}))})));
+  if(many(g))kids.push(el("div",{cls:"places"},...g.folders.map(f=>{const[c,t]=placeText(f,g);return el("div",{title:f.path},el("b",{textContent:f.name}),el("span",{cls:"small "+(c||"dim"),textContent:t}))})));
   if(g.mods&&g.mods.folder&&g.status!=="setup")kids.push(modsLine(g,go));
   kids.push(err);return el("section",{cls:"card"},el("div",{cls:"game"},cover(g),el("div",{},...kids)))}
 function modsLine(g,go){const m=g.mods,[c,t]=modText(m),pick=(l,w,v)=>go(l,false,async()=>take(await api("modpick",{game:g.id,what:w,version:v||""})));
@@ -181,14 +195,20 @@ const needs=g=>g.status==="conflict"||g.status==="error"||g.status==="behind"||g
 function gameList(){return orderGames(S.games.filter(g=>(!F||(F==="needs"?needs(g):F==="play"?g.running&&!g.idle:g.status==="setup"))&&hasWords([g.name,g.label,...(g.choices||[]).map(c=>c.label),...(S.devices||[]).filter(d=>d.games&&d.games[g.id]).map(d=>d.name)].filter(Boolean).join(" "),Q)),S.sort||"saved",g=>g.saved||0)}
 function tools(){const t=$("#tools");t.hidden=S.games.length<2;if(t.children.length||t.hidden)return;const redo=()=>{last="";draw()};
   t.append(searchBox("gq","Search games",Q,v=>{Q=v;redo()}),pickList("gf","Show",[["","All games"],["needs","Needs attention"],["play","Playing now"],["setup","Not set up here"]],F,v=>{F=v;redo()}),pickList("gs","Order",SORTS,S.sort||"saved",v=>{S.sort=v;redo();api("sort",{by:v}).catch(()=>{})}))}
+function placesPart(g){const fs=g.folders||[],err=el("p",{cls:"err"});
+  const line=f=>el("div",{cls:"place"},el("div",{cls:"grow"},el("b",{textContent:f.name}),el("div",{cls:"path",textContent:f.path})),el("button",{textContent:"Change",on:()=>find(g,{mode:"change",key:f.key,path:f.path})}),
+    fs.length>1?el("button",{cls:"link",textContent:"Remove",title:"Stops syncing this folder. Its saves stay.",on:e=>act(e.target,err,async()=>{const s=await api("folder",{game:g.id,mode:"remove",key:f.key});$("#dlg").close();take(s)})}):null);
+  return fold(fs.length>1?"Save folders":"Save folder",fs.length>1?fs.length+" folders":g.folder||"Not chosen",el("div",{},...fs.map(line)),err,
+    el("div",{cls:"row",style:"margin-top:12px"},el("button",{textContent:fs.length?"Add another folder":"Find saves",on:()=>find(g,fs.length?{mode:"add"}:null)}),el("span",{cls:"grow"}),fs.length?el("button",{cls:"link",textContent:"Stop syncing here",on:e=>act(e.target,err,async()=>{const s=await api("folder",{game:g.id,path:""});$("#dlg").close();take(s)})}):null),
+    el("p",{cls:"dim small",style:"margin:10px 0 0",textContent:"Play in more than one place on this device? Add each folder, as many as you like. A new save in one goes to all of them, and is converted if a launcher needs its own format."}))}
 function options(g){const err=el("p",{cls:"err"}),lo=leaveOut({game:g.id,start:g.leave||[]}),pr=el("input",{type:"text",id:"op",value:(g.procs||[]).join(", ")}),ck=el("input",{type:"checkbox",checked:!g.unchecked}),ok=el("button",{cls:"main",textContent:"Save changes"});
-  ok.onclick=()=>act(ok,err,async()=>{const q={game:g.id,leave:lo.value(),procs:pr.value,check:String(ck.checked)};g.unchecked=!ck.checked;await api("game",q);g.leave=lo.list();if(!g.builtin)g.procs=pr.value.split(",").map(x=>x.trim()).filter(Boolean);$("#dlg").close()});
+  ok.onclick=()=>act(ok,err,async()=>{const q={game:g.id,leave:lo.value(),procs:pr.value,check:String(ck.checked)};g.unchecked=!ck.checked;await api("game",q);g.leave=lo.list();g.procs=pr.value.split(",").map(x=>x.trim()).filter(Boolean);$("#dlg").close()});
   const body=el("div",{},el("div",{cls:"row"},el("h2",{textContent:g.name+" options"}),el("span",{cls:"grow"}),close()),
     el("p",{cls:"group",textContent:"This device"}),
-    fold("Save folder",g.folder||"Not chosen",el("div",{cls:"row",style:"flex-wrap:nowrap"},el("div",{cls:"path grow",textContent:g.folder||"Not chosen yet"}),el("button",{textContent:g.folder?"Change":"Find saves",on:()=>find(g)}))),
+    placesPart(g),
     g.status==="setup"?null:modsPart(g),
     el("p",{cls:"group",textContent:"All devices"}),
-    g.builtin?null:fold("Game program",(g.procs||[]).join(", ")||"Not set",pr,el("p",{cls:"dim small",style:"margin:6px 0 0",textContent:"So saves are never replaced while you play. Separate several with commas."})),
+    fold("Game program",g.builtin?(g.procs||[]).length+" known":(g.procs||[]).join(", ")||"Not set",pr,el("p",{cls:"dim small",style:"margin:6px 0 0",textContent:"So saves are never replaced while you play. Separate several with commas."})),
     fold("Files to leave out",leftOut(g.leave),lo.node),
     fold("Damaged save check",g.unchecked?"Off":"On",el("label",{cls:"check",style:"margin:0"},ck,el("span",{},"Ask before uploading a save that looks damaged",el("div",{cls:"dim small",textContent:"Blank files, many files gone, or less than half the size."})))),
     deletePart(g,sure,async()=>{$("#dlg").close();take(await api("state"))}),err,el("div",{cls:"row savebar"},ok));
@@ -218,18 +238,18 @@ function pickArt(g){const err=el("p",{cls:"err"}),grid=el("div",{cls:"arts"}),q=
     el("details",{},el("summary",{textContent:"Search SteamGridDB too"}),el("p",{cls:"dim small",style:"margin:0 0 8px",textContent:"It has covers for games that aren't on Steam. Paste a free API key from your steamgriddb.com preferences, then search again."}),key));go.click()}
 function show(...k){const d=$("#dlg");d.className="";d.replaceChildren(...k);if(!d.open)d.showModal();return d}
 const close=()=>el("button",{textContent:"Close",on:()=>$("#dlg").close()});
-async function find(g){const err=el("p",{cls:"err"}),list=el("div",{cls:"list"},el("p",{cls:"dim",textContent:"Looking for saves…"}));
-  const inp=el("input",{type:"text",value:g.folder||"",id:"fp"});
-  const use=async p=>{const s=await api("folder",{game:g.id,path:p});$("#dlg").close();take(s)};
+async function find(g,how){how=how||{};const at=how.mode==="add"?"":how.path||g.folder||"";const err=el("p",{cls:"err"}),list=el("div",{cls:"list"},el("p",{cls:"dim",textContent:"Looking for saves…"}));
+  const inp=el("input",{type:"text",value:at,id:"fp"});
+  const use=async p=>{const s=await api("folder",{game:g.id,path:p,mode:how.mode||"",key:how.key||""});$("#dlg").close();take(s)};
   const ok=el("button",{cls:"main",textContent:"Use this folder"});ok.onclick=()=>act(ok,err,()=>use(inp.value));
   const br=el("button",{textContent:"Browse"});br.onclick=()=>browse(inp.value,p=>{inp.value=p;find2()});
-  const box=[el("h2",{textContent:g.name+" saves"}),g.builtin?list:null,el("label",{htmlFor:"fp",textContent:"Save folder"}),el("div",{cls:"row",style:"flex-wrap:nowrap"},inp,br),err,
-    el("div",{cls:"row",style:"margin-top:18px"},ok,close(),el("span",{cls:"grow"}),g.folder?el("button",{cls:"link",textContent:"Stop syncing here",on:e=>act(e.target,err,()=>use(""))}):null)].filter(Boolean);
+  const box=[el("h2",{textContent:how.mode==="add"?"Add another folder for "+g.name:g.name+" saves"}),how.mode==="add"?el("p",{cls:"dim",textContent:"For playing in more than one place on this device. It gets the same saves as your other folders, and a new save in any of them goes to all."}):null,g.builtin?list:null,el("label",{htmlFor:"fp",textContent:"Save folder"}),el("div",{cls:"row",style:"flex-wrap:nowrap"},inp,br),err,
+    el("div",{cls:"row",style:"margin-top:18px"},ok,close(),el("span",{cls:"grow"}),g.folder&&!how.mode?el("button",{cls:"link",textContent:"Stop syncing here",on:e=>act(e.target,err,()=>use(""))}):null)].filter(Boolean);
   const find2=()=>show(...box);find2();if(!g.builtin)return;
-  const f=await api("detect",{game:g.id}).catch(()=>[]);
-  list.replaceChildren(...(f.length?[el("p",{cls:"dim",style:"margin:10px 0 0",textContent:f.length>1?"Found more than one. Pick the one you play on.":"Found it:"}),
+  const f=(await api("detect",{game:g.id}).catch(()=>[])).filter(x=>!how.mode||!(g.folders||[]).some(y=>y.path===x.path));
+  list.replaceChildren(...(f.length?[el("p",{cls:"dim",style:"margin:10px 0 0",textContent:how.mode==="add"?"Pick one to add:":f.length>1?"Found more than one. Pick the one you play on.":"Found it:"}),
     ...f.map(x=>{const b=el("button",{},el("b",{textContent:x.name}),el("div",{cls:"small",textContent:x.saved?"Last saved "+when(x.saved):"No saves yet"}),el("div",{cls:"path",textContent:x.path}));b.onclick=()=>act(b,err,()=>use(x.path));return b})]
-    :[el("p",{cls:"dim",textContent:"Didn't find any. Start the game once and save, or browse to the folder."})]))}
+    :[el("p",{cls:"dim",textContent:(how.mode?"Didn't find any more.":"Didn't find any.")+" Start the game once and save, or browse to the folder."})]))}
 async function browse(from,done){const d=$("#dlg"),back=d.open?[...d.childNodes]:null;
   const err=el("p",{cls:"err"}),cur=el("div",{cls:"path"}),list=el("div",{cls:"folders"});let at="";
   const leave=()=>{if(back)show(...back);else d.close()};

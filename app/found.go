@@ -21,8 +21,8 @@ func (e *Engine) notAdded(found []FoundGame) []FoundGame {
 	out := []FoundGame{}
 next:
 	for _, f := range found {
-		for _, lg := range e.cfg.Games {
-			if lg.Folder != "" && (inside(f.Path, lg.Folder) || inside(lg.Folder, f.Path)) {
+		for _, lg := range e.allFolders() {
+			if inside(f.Path, lg.Folder) || inside(lg.Folder, f.Path) {
 				continue next
 			}
 		}

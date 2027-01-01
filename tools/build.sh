@@ -9,7 +9,7 @@ KEYS=$(realpath "$KEYS"); ANDROID_JAR=$(realpath "$ANDROID_JAR"); D=dist/PyroSyn
 mkdir -p $D
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o $D/pyrosync ./app
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o $D/PyroSync.exe ./app
-KEYPASS=$(cat "$KEYS/password.txt") KEYSTORE=$KEYS/pyrosync.keystore ANDROID_JAR=$ANDROID_JAR android/build.sh
+KEYPASS=$(cat "$KEYS/password.txt") KEYSTORE=$KEYS/pyrosync.keystore ANDROID_JAR=$ANDROID_JAR bash android/build.sh
 cp android/PyroSync.apk THIRD_PARTY.md $D/
 sed -E '/^(!\[|<img)/,+1d' README.md > $D/README.md # without the pictures
 go run ./tools/release sign "$KEYS/release.key" "$($D/pyrosync -version)" $D

@@ -292,9 +292,9 @@ func TestUpdatesMustBeSignedAndNewer(t *testing.T) {
 	if a.state.Update != "" || !strings.Contains(a.state.UpdateNote, "ignored") {
 		t.Fatal(a.state.Update, a.state.UpdateNote)
 	}
-	drop("PyroSync-new.zip", release(t, key, "1.10.0", []byte("good"), false))
+	drop("PyroSync-new.zip", release(t, key, "99.10.0", []byte("good"), false))
 	a.tick("")
-	if a.state.Update != "1.10.0" {
+	if a.state.Update != "99.10.0" {
 		t.Fatal(a.state.Update)
 	}
 	m, _ := a.waitingUpdate()

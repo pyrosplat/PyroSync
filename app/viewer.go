@@ -109,7 +109,9 @@ func (e *Engine) phoneGame(g Game, devs []DeviceInfo) PhoneGame {
 		asking[d.ID] = x.Status == "conflict"
 		p.Devices = append(p.Devices, PhoneOn{d.Name, x.Status, x.Detail, x.Running, slices.Contains(p.Heads, x.Base), x.Saved, x.Label, x.Idle, d.ID})
 	}
-	choice := func(s *Snapshot) Choice { return Choice{s.ID, s.Device, s.Saved, s.Size, s.Label} }
+	choice := func(s *Snapshot) Choice {
+		return Choice{ID: s.ID, Device: s.from(), Saved: s.Saved, Size: s.Size, Label: s.Label}
+	}
 	if n := len(hs); n > 0 {
 		c := choice(hs[n-1])
 		p.Latest, p.Made, p.Reason = &c, hs[n-1].Time, hs[n-1].Reason

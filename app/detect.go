@@ -41,15 +41,22 @@ func isDir(p string) bool {
 	return err == nil && fi.IsDir()
 }
 
+const unknownRunner = "GTA VI runner"
+
 func runnerName(p string) string {
+	if strings.EqualFold(filepath.Base(p), "GameSave") {
+		return cnfConverter.Name
+	}
 	l := strings.ToLower(p)
-	for _, r := range [][2]string{{"larp-more-better", "Larp More Better"}, {"larpmorebetter", "Larp More Better"}, {"pengvin", "PengVIn"},
-		{"arcg3", "VODKA-ARCG3"}, {"vodka-rdna", "vodka-rdna"}, {"vodka", "VODKA"}, {"victory", "VIctory"}, {"darner", "Darner"}, {"larp", "LARP / VODKA"}} {
+	for _, r := range [][2]string{{"larp-more-better", "Larp More Better"}, {"larpmorebetter", "Larp More Better"}, {"pengvin", "PengVIn"}, {"wingvin", "WingVIn"},
+		{"arcg3", "VODKA-ARCG3"}, {"vodka-rdna", "vodka-rdna"}, {"vodka-continued", "Vodka Continued"}, {"vodka", "VODKA"}, {"revictory", "ReVIctory"},
+		{"suspect", "Suspect"}, {"victory", "VIctory"}, {"darner", "Darner"}, {"tequila", "TEQUILA"}, {"coroq", "coroq"}, {"kelvaroq", "Kelvaroq"}, {"clancy", "Clancy"},
+		{"palmline", "Palmline"}, {"leila", "Leila"}, {"justcity", "JustCity"}, {"larp", "LARP / VODKA"}} {
 		if strings.Contains(l, r[0]) {
 			return r[1]
 		}
 	}
-	return "GTA VI runner"
+	return unknownRunner
 }
 
 var noScan = map[string]bool{"windows": true, "$recycle.bin": true, "system volume information": true, "recovery": true, "winsxs": true,
@@ -110,6 +117,9 @@ func detect(g Game, hub string) []Found {
 		}
 		seen[key] = true
 		files, _ := listFiles(p, g.Exclude)
+		if c, d := converterFor(g.ID, p); c != nil {
+			files, _ = c.files(d)
+		}
 		name := g.Name
 		if g.ID == "gta6" {
 			name = runnerName(p)
@@ -128,6 +138,9 @@ func detectGTA(home string) (out []string) {
 	}
 	if d := os.Getenv("LARP_DATA_DIR"); d != "" {
 		add(d)
+	}
+	if d := cnfPlace(home); isDir(d) {
+		out = append(out, d)
 	}
 	end := time.Now().Add(8 * time.Second)
 	scan := func(root string, depth int) {

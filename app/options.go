@@ -26,7 +26,9 @@ func (g Game) with(o *Options) Game {
 	g.Original = append([]string{}, g.Exclude...)
 	if o != nil {
 		g.Exclude, g.Unchecked = o.Exclude, o.Unchecked
-		if !g.Builtin && len(o.Procs) > 0 {
+		if g.Builtin { // the known programs always count
+			g.Procs = moreProcs(g.Procs, o.Procs)
+		} else if len(o.Procs) > 0 {
 			g.Procs = o.Procs
 		}
 	}
@@ -103,9 +105,9 @@ func (e *Engine) rebase(g Game, lg *LocalGame, w *watch, all []*Snapshot) error 
 		same := false
 		if i := slices.IndexFunc(all, func(s *Snapshot) bool { return s.ID == lg.Base }); i >= 0 {
 			same = g.here(w, all[i])
-		} else if files, err := listFiles(lg.Folder, old); err != nil {
+		} else if files, err := listFiles(e.root(g, lg), old); err != nil {
 			return err
-		} else if h, err := hashAll(lg.Folder, files); err != nil {
+		} else if h, err := hashAll(e.root(g, lg), files); err != nil {
 			return err
 		} else {
 			same = h == lg.BaseHash
@@ -190,8 +192,8 @@ func (e *Engine) setOptions(id string, leave, procs []string) error {
 		if s := e.newestSave(id); s != nil {
 			bad = all(s.Files)
 		}
-		if lg := e.cfg.Games[id]; lg != nil && lg.Folder != "" {
-			files, err := listFiles(lg.Folder, g.Fixed)
+		for _, lg := range e.folders(id) {
+			files, err := listFiles(e.root(g, lg), g.Fixed)
 			bad = bad || err == nil && all(files)
 		}
 		if bad {
@@ -199,7 +201,9 @@ func (e *Engine) setOptions(id string, leave, procs []string) error {
 		}
 	}
 	if g.Builtin {
-		o.Procs = nil
+		o.Procs = slices.DeleteFunc(o.Procs, func(p string) bool {
+			return slices.ContainsFunc(builtins, func(b Game) bool { return b.ID == id && len(moreProcs(b.Procs, []string{p})) == len(b.Procs) })
+		})
 	}
 	if err := writeJSON(e.hub, gameDir(id)+"/options.json", o); err != nil {
 		return err
@@ -213,6 +217,16 @@ func (e *Engine) setOptions(id string, leave, procs []string) error {
 	}
 	e.readGames()
 	return nil
+}
+
+func moreProcs(have, extra []string) []string {
+	out := slices.Clone(have)
+	for _, p := range extra {
+		if !slices.ContainsFunc(out, func(q string) bool { return strings.EqualFold(p, q) }) {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func programs(in []string) (out []string) {
@@ -255,7 +269,7 @@ func (e *Engine) leaveView(id, dir string, leave []string, find string) (*fileVi
 			return nil, err
 		}
 		if lg := e.cfg.Games[id]; lg != nil && lg.Folder != "" {
-			dir = lg.Folder
+			dir = e.root(g, lg)
 		} else if s := e.newestSave(id); s != nil {
 			files, v.From, dir = without(s.Files, g.Fixed), s.Device, ""
 		}

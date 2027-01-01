@@ -41,15 +41,14 @@ func (e *Engine) forget(names []string) map[string]bool {
 			continue
 		}
 		lg := e.cfg.Games[id]
-		if lg != nil && lg.Applying != "" {
+		if e.applying(id) {
 			gone[id], e.leaving[id] = false, true // first put back the saves of a download that was cut off
 			continue
 		}
 		g, listed := e.listedGame(id)
 		if lg != nil || e.cfg.Mods[id] != nil {
-			delete(e.cfg.Games, id)
+			e.dropFolders(id)
 			delete(e.cfg.Mods, id)
-			delete(e.watch, id)
 			e.stateMu.Lock()
 			delete(e.mods.state, id)
 			delete(e.mods.ask, id)
@@ -119,7 +118,7 @@ func (e *Engine) deleteGame(id string) error {
 			return fmt.Errorf("Close %s on %s first.", g.Name, d.Name)
 		}
 	}
-	if lg := e.cfg.Games[id]; lg != nil && lg.Applying != "" {
+	if e.applying(id) {
 		return errors.New("Still putting back your earlier saves. Try again in a moment.")
 	}
 	if err := e.hub.MkdirAll(gameDir(id + "." + newID(6) + goneSuffix)); err != nil {
@@ -131,9 +130,8 @@ func (e *Engine) deleteGame(id string) error {
 		e.cfg.Sweep = append(e.cfg.Sweep, id)
 		err = nil
 	}
-	delete(e.cfg.Games, id)
+	e.dropFolders(id)
 	delete(e.cfg.Mods, id)
-	delete(e.watch, id)
 	e.stateMu.Lock()
 	delete(e.mods.state, id)
 	delete(e.mods.ask, id)

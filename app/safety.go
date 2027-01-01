@@ -107,7 +107,7 @@ func (e *Engine) hold(g Game, lg *LocalGame, w *watch, gs *GameState, head *Snap
 	if lg.Allow == w.hash {
 		return false, nil
 	}
-	why := e.looksWrong(g, lg.Folder, w, head)
+	why := e.looksWrong(g, e.root(g, lg), w, head)
 	if why == "" {
 		return false, nil
 	}
@@ -115,7 +115,9 @@ func (e *Engine) hold(g Game, lg *LocalGame, w *watch, gs *GameState, head *Snap
 	file := heldFile(e.cfg.DeviceID, g.ID)
 	if readJSON(e.hub, file, &a) == nil {
 		if a.Hash != w.hash {
-			e.hub.Remove(file)
+			if _, other := e.heldPlace(g.ID, a.Hash); other == nil {
+				e.hub.Remove(file)
+			}
 		} else if a.Keep {
 			lg.Allow = w.hash
 			e.hub.Remove(file)
@@ -150,14 +152,18 @@ func (e *Engine) answerHeld(id string, keep bool) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if keep { // also possible while playing
-		lg, w := e.cfg.Games[id], e.watch[id]
-		if lg == nil || w == nil || w.held == "" || w.held != w.hash {
+		lg, w := e.heldPlace(id, "")
+		if lg == nil {
 			return errors.New("The saves changed. Check again in a moment.")
 		}
 		lg.Allow = w.hash
 		return e.save()
 	}
-	g, lg, w, all, err := e.ready(id)
+	lg, _ := e.heldPlace(id, "")
+	if lg == nil {
+		lg = e.cfg.Games[id]
+	}
+	g, w, all, err := e.readyAt(id, lg)
 	if err != nil {
 		return err
 	}
