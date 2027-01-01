@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en" data-theme="auto"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PyroSync</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'><rect width='108' height='108' rx='24' fill='%23181818'/><g transform='translate(-8.639999999999993 -8.639999999999993) scale(1.16)'><path d='M23.47 48.62A31 31 0 0 1 77.04 33.26' fill='none' stroke='%23ff8a3d' stroke-width='6.6' stroke-linecap='round'/><path d='M83.32 27.60L83.16 43.05L70.76 38.91Z' fill='%23ff8a3d' stroke='%23ff8a3d' stroke-width='2' stroke-linejoin='round'/><path d='M84.53 59.38A31 31 0 0 1 30.96 74.74' fill='none' stroke='%23ff8a3d' stroke-width='6.6' stroke-linecap='round'/><path d='M24.68 80.40L24.84 64.95L37.24 69.09Z' fill='%23ff8a3d' stroke='%23ff8a3d' stroke-width='2' stroke-linejoin='round'/><path d='M56 35C57.5 43 67.5 47.5 67.5 58.5A13.5 13.5 0 0 1 40.5 58.5C40.5 53 43 49.5 46 46C46.5 49.8 48 51.8 50.3 52.5C49 46 51.5 39.5 56 35Z' fill='%23ff8a3d'/><path d='M54.4 55.5C55.6 59.3 59.6 60.6 59.6 65A5.6 5.6 0 0 1 48.4 65C48.4 61.2 52.6 59.6 54.4 55.5Z' fill='%23181818'/></g></svg>">
+<style>
+/*themes*/
+*,:before,:after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI Variable Text","Segoe UI","Noto Sans",system-ui,sans-serif}
+main,header,#tools{max-width:920px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;gap:12px;padding-top:26px;padding-bottom:22px;flex-wrap:wrap}
+h1{font-size:22px;font-weight:650;margin:0;letter-spacing:-.01em}
+h2{font-size:20px;font-weight:620;margin:0;letter-spacing:-.01em}
+.grow{flex:1}.now{flex:1 1 0;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.now span+span:not(:empty){margin-left:12px}@media(max-width:760px){.now{order:9;flex-basis:100%;text-align:left}.now:not(:has(span:not(:empty))){display:none}}.dim{color:var(--dim)}.small{font-size:14px}
+button,input{font:inherit;color:inherit}
+button{background:var(--in);border:1px solid var(--line);border-radius:8px;padding:8px 15px;min-height:42px;cursor:pointer}
+button:hover{border-color:var(--edge)}
+button.main{background:var(--hot);border-color:var(--hot);color:var(--onhot);font-weight:620}
+button.main:hover{background:var(--hotpress)}
+button.link{background:none;border:0;padding:8px 6px;color:var(--dim)}
+button.link:hover{color:var(--text);text-decoration:underline}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+input[type=text]{width:100%;background:var(--field);border:1px solid var(--edge);border-radius:8px;padding:9px 12px;min-height:42px}
+.card{background:var(--card);border-radius:14px;padding:22px 24px;margin-bottom:16px}
+.top{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.top>div:first-child{flex:1;min-width:260px}
+.state{font-size:17px;margin:4px 0 0}
+.state.ok{color:var(--ok)}.state.warn{color:var(--warn)}.state.bad{color:var(--bad)}.state.hot{color:var(--hot)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.relay{display:flex;margin:20px 0 6px;gap:0}
+.stop{flex:1;min-width:0;position:relative;padding:20px 12px 0 0}
+.stop:before{content:"";position:absolute;left:0;top:3px;width:14px;height:14px;border-radius:50%;background:var(--card);border:2px solid var(--edge);z-index:1}
+.stop:after{content:"";position:absolute;left:14px;right:0;top:9px;height:2px;background:var(--line)}
+.stop:last-child:after{display:none}
+.stop.has:before{background:var(--ok);border-color:var(--ok)}
+.stop.ask:before{background:var(--warn);border-color:var(--warn)}
+.stop b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}
+.pick>div{background:var(--in);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:2px}
+.pick button{margin-top:12px}
+.list button{display:block;width:100%;text-align:left;margin-top:8px;overflow-wrap:anywhere}
+.path{font-size:14px;color:var(--dim);overflow-wrap:anywhere}
+label{display:block;font-weight:600;margin:18px 0 6px}
+label.check{display:flex;gap:12px;font-weight:400;align-items:flex-start;cursor:pointer}
+label.check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--hot)}
+.err{color:var(--bad);margin:12px 0 0}.err:empty{display:none}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto}
+dialog::backdrop{background:#000a}
+.mods{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.mods .ok{color:var(--ok)}.mods .hot{color:var(--hot)}.mods .warn{color:var(--warn)}.mods .bad{color:var(--bad)}.rest{margin-top:8px}
+.ver{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.ver>div{flex:1;min-width:0}
+.folders{height:300px;overflow:auto;background:var(--field);border-radius:8px;margin:12px 0;padding:6px}
+.folders button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;min-height:38px}
+.folders button:hover{background:var(--in)}
+footer{max-width:920px;margin:20px auto 40px;padding:0 24px}
+ul.log{list-style:none;padding:0;margin:8px 0 20px}ul.log li{display:flex;gap:14px;padding:4px 0}ul.log time{color:var(--dim);flex:0 0 130px}
+@media(max-width:600px){.relay{flex-direction:column;gap:12px}.stop{padding:0 0 0 24px}.stop:after{display:none}main,header,footer,#tools{padding-left:16px;padding-right:16px}ul.log time{flex-basis:92px}}
+.game{display:flex;gap:20px;align-items:flex-start}.game>div:last-child{flex:1;min-width:0}
+.cover{flex:0 0 92px;width:92px;height:138px;border-radius:8px;border:0;padding:0;overflow:hidden;background:var(--in);color:var(--dim);font-size:14px;line-height:1.3}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+#tools{margin:0 auto 16px}#tools[hidden]{display:none}
+.tip{background:var(--tip);border-radius:10px;padding:14px 16px;margin-top:16px}
+.banner{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+dialog.wide{width:min(860px,calc(100vw - 32px))}
+.nums{display:flex;gap:16px;flex-wrap:wrap}.nums label{margin-top:8px}.nums input{width:120px}
+select,input[type=number],input[type=password]{background:var(--field);border:1px solid var(--edge);border-radius:8px;padding:9px 12px;min-height:42px;width:100%}
+h3{font-size:17px;font-weight:620;margin:0 0 4px}section.part{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+select{font:inherit;color:inherit;width:auto}summary{cursor:pointer;color:var(--dim);padding:8px 0}
+.arts button{padding:0;border-radius:8px;overflow:hidden;background:var(--in);font-size:13px;line-height:1.3;text-align:left}.arts img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}.arts span{display:block;padding:6px 8px}
+@media(max-width:600px){.cover{flex-basis:64px;width:64px;height:96px}}
+</style></head><body>
+<!--play-->
+<div id="busy" class="busybar" hidden><i></i></div>
+<header><h1>PyroSync</h1><span class="dim" id="who"></span><span class="now dim small"><span id="workNote" role="status"></span><span id="syncNote" role="status"></span></span><button id="syncBtn" hidden>Sync now</button><button id="addBtn" hidden>Add a game</button><button id="setBtn" hidden>Settings</button></header>
+<div id="tools" class="tools" hidden></div>
+<main id="main"></main>
+<footer class="dim small">Created by PyroSplat</footer>
+<dialog id="dlg"></dialog>
+<script>
+"use strict";
+let S=null,last="",busy=false;
+const $=s=>document.querySelector(s);
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==="on")e.onclick=v;else if(a==="cls")e.className=v;else e[a]=v}e.append(...k.filter(x=>x!=null&&x!==false));return e};
+async function api(n,q={}){let r;try{r=await fetch("/api/"+n,{method:"POST",headers:{"X-PyroSync":"1"},body:JSON.stringify(q)})}catch{throw Error("PyroSync isn't running. Start it again.")}
+  const j=await r.json().catch(()=>({error:"Something went wrong."}));if(!r.ok)throw Error(j.error);return j}
+async function upload(file){let r;try{r=await fetch("/api/upload",{method:"POST",headers:{"X-PyroSync":"1"},body:file})}catch{throw Error("The upload was cut off. Try again.")}const j=await r.json().catch(()=>({error:"Something went wrong."}));if(!r.ok)throw Error(j.error);return j.version}
+const size=b=>b>=1e9?(b/1e9).toFixed(1)+" GB":b>1e6?(b/1e6).toFixed(1)+" MB":Math.max(1,Math.round(b/1e3))+" KB";
+function when(t){if(!t)return"never";const d=new Date(t*1e3),n=new Date(),h=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()),k=Math.round((day(n)-day(d))/864e5);
+  return k===0?"today "+h:k===1?"yesterday "+h:d.toLocaleDateString([],{month:"short",day:"numeric"})+", "+h}
+// Runs a button's work once, showing errors next to it.
+async function act(btn,err,fn){if(busy)return;busy=true;btn.disabled=true;err.textContent="";try{await fn()}catch(e){err.textContent=e.message}finally{busy=false;btn.disabled=false}}
+function take(s){S=s;last="";draw()}
+function text(g){const n=g.detail;switch(g.status){
+  case"ok":return g.running&&g.idle?["","Open, but nobody is playing. The clock is stopped."]:g.running?["hot","Playing. Your saves upload as you go."]:["ok","Ready to play"];
+  case"settling":return["hot",g.running?"Playing. Your latest save uploads soon.":"Uploading your latest save"];
+  case"up":return["hot","New saves here, not uploaded yet"];
+  case"down":return["hot","Newer saves on "+n];
+  case"behind":return["warn","Playing an older save. "+n+" has newer progress, so close the game without saving."];
+  case"arriving":return["hot","Newer saves are arriving. Wait before you play."];
+  case"held":return["warn","Is this save all right? It wasn't uploaded."];
+  case"empty":return["","No saves yet"];
+  case"offline":return["warn","Not syncing right now"];
+  case"conflict":return["warn",n==="gone"?"The saves are gone from this device":"Which saves do you want to keep?"];
+  case"setup":return["","Not set up on this device"];
+  default:return["bad",n||"Something went wrong"]}}
+const arts={};
+function cover(g){const c=arts[g.id],b=el("button",{cls:"cover",title:"Change cover",on:()=>pickArt(g)});
+  if(g.art&&c&&c.v===g.art&&c.data){b.append(el("img",{src:c.data,alt:g.name+" cover"}))}else b.textContent=g.art?"":"Add cover";
+  if(g.art&&(!c||c.v!==g.art)){arts[g.id]={v:g.art};api("art",{game:g.id}).then(d=>{arts[g.id].data=d;last="";draw()}).catch(()=>{delete arts[g.id]})}return b}
+function card(g){
+  const[c,t]=text(g),err=el("p",{cls:"err"}),kids=[],btns=[];
+  const go=(label,main,fn)=>{const b=el("button",{cls:main?"main":"",textContent:label});b.onclick=()=>act(b,err,fn);return b};
+  if(g.status==="setup")btns.push(go("Find saves",true,()=>find(g)));
+  else{if(g.status==="up")btns.push(go("Upload",true,async()=>take(await api("sync",{game:g.id}))));
+    if(g.status==="down")btns.push(go("Download",true,async()=>take(await api("sync",{game:g.id}))));
+    if(g.status==="settling")btns.push(go("Upload now",false,async()=>take(await api("sync",{game:g.id}))));
+    btns.push(go("Timeline",false,()=>timeline_(g)));btns.push(go("History",false,()=>history_(g)));btns.push(go("Snapshot",false,()=>snap(g)));}btns.push(go("Options",false,()=>options(g)));
+  const line=g.status==="setup"?(g.count?"Other devices already share saves for this game.":""):g.saved?"Last saved "+when(g.saved)+(g.label?" · "+g.label:""):"";
+  kids.push(el("div",{cls:"top"},el("div",{},el("h2",{},g.name,g.size>0&&el("span",{cls:"sz",title:"Size of the saves on this device",textContent:size(g.size)})),el("p",{cls:"state "+c},(["settling","arriving"].includes(g.status)||(S.work||[]).some(w=>w.game===g.name&&(w.what==="up"||w.what==="down")))&&spin(),t),line&&el("div",{cls:"dim small",textContent:line}),g.played&&g.played.total>0&&el("div",{cls:"dim small",textContent:dur(g.played.total)+" played"+(g.played.week>0?", "+dur(g.played.week)+" in the last 7 days":"")})),el("div",{cls:"row"},...btns)));
+  if(g.warn)kids.push(el("div",{cls:"tip"},el("b",{textContent:"The game may be saving somewhere else"}),el("div",{textContent:"You played, but nothing new was saved in this folder."+(g.warn.path?" "+g.warn.name+" has a newer save here:":" Check that it's the folder the game really uses.")}),g.warn.path&&el("div",{cls:"path",textContent:g.warn.path}),
+    el("div",{cls:"row",style:"margin-top:10px"},g.warn.path?go("Use that folder",true,async()=>take(await api("folder",{game:g.id,path:g.warn.path}))):go("Check the folder",true,()=>find(g)),go("This one is right",false,async()=>take(await api("folder",{game:g.id,path:g.folder}))))));
+  if(g.status==="conflict"){
+    kids.push(el("p",{cls:"dim",style:"margin:12px 0 0",textContent:g.detail==="gone"?"Download them again, or choose a different folder if they moved.":"These were played separately. Whatever you don't pick stays in History."}));
+    kids.push(el("div",{cls:"pick"},...g.choices.map(x=>el("div",{},el("b",{textContent:x.id==="local"?"This device":x.device}),
+      el("span",{textContent:"Saved "+when(x.saved)}),el("span",{cls:"dim small",textContent:[x.label,size(x.size)].filter(Boolean).join(" · ")}),
+      go(g.detail==="gone"?"Download these":"Keep these",false,async()=>take(await api("resolve",{game:g.id,choice:x.id})))))))}
+  if(g.status==="held")kids.push(el("div",{cls:"tip"},el("b",{textContent:g.detail}),el("div",{textContent:"If you didn't expect that, put the last good save back."+(g.running?" Close the game first.":"")+" This one stays in History under backups."}),
+    el("div",{cls:"row",style:"margin-top:10px"},go("Put last good save back",true,async()=>take(await api("held",{game:g.id,keep:"false"}))),go("It's fine, upload it",false,async()=>take(await api("held",{game:g.id,keep:"true"}))))));
+  const ds=(S.devices||[]).filter(d=>d.games&&d.games[g.id]);
+  if(ds.length&&g.status!=="setup")kids.push(el("div",{cls:"relay"},...ds.map(d=>{const me=d.id===S.deviceId,x=me?{base:g.base,status:g.status,saved:g.saved}:d.games[g.id];
+    const has=(g.heads||[]).includes(x.base),ask=x.status==="conflict"||x.status==="held",fresh=x.status==="up"||x.status==="settling";
+    return el("div",{cls:"stop"+(ask?" ask":has&&!fresh?" has":"")},el("b",{textContent:d.name+(me?" (this one)":""),title:d.name}),
+      el("span",{cls:"dim small",textContent:ask?"Needs your choice":fresh?"Uploading soon":has?"Has the latest":"Gets it when it's next on"}))})));
+  if(g.mods&&g.mods.folder&&g.status!=="setup")kids.push(modsLine(g,go));
+  kids.push(err);return el("section",{cls:"card"},el("div",{cls:"game"},cover(g),el("div",{},...kids)))}
+function modsLine(g,go){const m=g.mods,[c,t]=modText(m),pick=(l,w,v)=>go(l,false,async()=>take(await api("modpick",{game:g.id,what:w,version:v||""})));
+  const box=el("div",{cls:"mods"},el("div",{cls:"row"},el("span",{cls:"small "+c},["sending","getting","checking"].includes(m.status)&&spin(),t),m.size>0&&el("span",{cls:"dim small",textContent:size(m.size)}),
+    m.status==="up"&&go("Upload mods",false,async()=>take(await api("sync",{game:g.id}))),m.status==="down"&&go("Download mods",false,async()=>take(await api("sync",{game:g.id})))),["sending","getting","checking"].includes(m.status)&&meter(m.percent));
+  if((m.status==="conflict"||m.status==="gone")&&m.choices)box.append(el("p",{cls:"dim small",style:"margin:6px 0 0",textContent:m.status==="gone"?"Download them again, or turn off mod syncing here in Options.":"The ones you don't pick stay under older versions."}),
+    el("div",{cls:"pick"},...m.choices.map(x=>el("div",{},el("b",{textContent:x.id==="local"?"This device":x.device}),el("span",{cls:"dim small",textContent:"Changed "+when(x.saved)+" · "+size(x.size)}),pick(m.status==="gone"?"Download these":"Keep these",x.id==="local"?"local":"take",x.id)))));
+  return box}
+function modsPart(g){const m=g.mods||{},err=el("p",{cls:"err"}),p=el("input",{type:"text",id:"mp",value:m.folder||"",placeholder:S.os==="windows"?"D:\\Games\\Diablo II Resurrected\\mods":"/path/to/the/game/mods"}),br=el("button",{textContent:"Browse"}),ok=el("button",{textContent:m.folder?"Change":"Sync these mods"}),off=el("button",{cls:"link",textContent:"Stop syncing mods here"}),old=el("button",{cls:"link",textContent:"Older versions"}),list=el("div");
+  const use=async v=>{const s=await api("mods",{game:g.id,path:v});$("#dlg").close();take(s)};br.onclick=()=>browse(p.value,v=>{p.value=v});ok.onclick=()=>act(ok,err,()=>use(p.value));off.onclick=()=>act(off,err,()=>use(""));
+  old.onclick=()=>act(old,err,async()=>{const h=await api("modlist",{game:g.id});list.replaceChildren(...(h.length?h.map(x=>el("div",{cls:"ver"},el("div",{},el("div",{textContent:"Changed "+when(x.time)}),el("div",{cls:"dim small",textContent:x.device+" · "+size(x.size)})),x.current?el("span",{cls:"small",style:"color:var(--ok)",textContent:"Latest"}):sure("Go back to this","Use on all devices?",err,async()=>{const s=await api("modpick",{game:g.id,what:"back",version:x.id});$("#dlg").close();take(s)}))):[el("p",{cls:"dim small",textContent:"Nothing uploaded yet."})]))});
+  return fold("Mods folder",m.folder?(m.size?size(m.size):"On"):m.status==="setup"&&m.shared?"Off here, "+size(m.size)+" shared":"Off",el("p",{cls:"dim small",style:"margin:0 0 10px",textContent:(m.status==="setup"&&m.shared?"Your other devices share "+size(m.size)+" of mods for this game. ":"")+"Optional, and usually inside the game's install folder. Choose it on each device that should have the mods; other devices get nothing."}),
+    el("div",{cls:"row",style:"flex-wrap:nowrap"},p,br),err,el("div",{cls:"row",style:"margin-top:10px"},ok,m.folder?old:null,m.folder?off:null),list)}
+let elsewhere=false;
+function setup(){const us=el("input",{type:"text",id:"us",value:S.user||"",autocomplete:"off"}),pw=el("input",{type:"password",id:"pw",autocomplete:"off",placeholder:S.hasPass?"Unchanged":""});
+  const login=el("details",{open:!!S.user},el("summary",{textContent:"This share needs a login"}),el("label",{htmlFor:"us",style:"margin-top:4px",textContent:"User name"}),us,el("label",{htmlFor:"pw",textContent:"Password"}),pw,el("p",{cls:"dim small",textContent:"Kept on this device only. Leave both empty for a public share."}));
+  const err=el("p",{cls:"err"}),dn=el("input",{type:"text",value:S.device,id:"dn",maxLength:40}),hub=el("input",{type:"text",value:S.hub,id:"hub",placeholder:"Server name, or a folder"});
+  const ok=el("button",{cls:"main",textContent:"Save"});ok.onclick=()=>act(ok,err,async()=>{const s=await api("setup",{device:dn.value,hub:hub.value,user:us.value,pass:pw.value});$("#dlg").close();take(s)});
+  const br=el("button",{textContent:"Browse for a folder"});br.onclick=()=>browse(hub.value,p=>{hub.value=p});
+  const note=el("p",{cls:"small dim",role:"status",style:"margin:10px 0 0"}),fb=el("button",{textContent:"Find my server"});
+  const look=async first=>{note.textContent=first?"Checking for your server…":"Looking for a share called pyrosync…";fb.disabled=true;let f=[];try{f=await api("find",{search:String(!first)})}catch(e){}fb.disabled=false;
+    if(f.length&&(!first||!hub.value))hub.value=f[0];
+    note.textContent=f.length?"Found it on "+f[0].split("/")[2]+". Press Save to use it."+(f.length>1?" Also on "+f.slice(1).map(x=>x.split("/")[2]).join(", ")+".":""):first?"":"Didn't find one. Type your server's name or IP address, or browse to a folder."};
+  fb.onclick=()=>look(false);if(!S.hub)look(true);
+  return el("div",{},el("h2",{textContent:S.hub?"This device":"Set up this device"}),el("label",{htmlFor:"dn",textContent:"Name of this device"}),dn,
+    el("label",{htmlFor:"hub",textContent:"Where to share saves"}),hub,el("div",{cls:"row",style:"margin-top:8px"},fb,br),note,
+    el("p",{cls:"dim small",textContent:"A server share called pyrosync, or a folder all your devices can open. Use the same one on every device."}),login,err,el("div",{cls:"row",style:"margin-top:18px"},ok))}
+function draw(){if(!S)return;const key=JSON.stringify(S);if(key===last)return;last=key;
+  if(S.theme&&document.documentElement.dataset.theme!==S.theme)document.documentElement.dataset.theme=S.theme;$("#who").textContent=S.hub?S.device:"";$("#syncBtn").hidden=$("#addBtn").hidden=$("#setBtn").hidden=!S.hub;syncNote();
+  const m=$("#main");if(!S.hub){$("#tools").hidden=true;if(!$("#hub"))m.replaceChildren(el("section",{cls:"card"},setup()));return}
+  const foc=document.activeElement&&m.contains(document.activeElement)?[...m.querySelectorAll("button")].indexOf(document.activeElement):-1;
+  const out=[];if(S.hubError)out.push(el("section",{cls:"card"},el("p",{cls:"state warn",style:"margin:0",textContent:S.hubError}),el("div",{cls:"path",textContent:S.hub})));
+  if(S.update){const e2=el("p",{cls:"err"}),b=el("button",{cls:"main",textContent:"Update now"});b.onclick=()=>act(b,e2,async()=>take(await api("update")));
+    out.push(el("section",{cls:"card banner"},el("div",{cls:"grow"},el("h2",{textContent:"PyroSync "+S.update+" is ready"}),el("div",{cls:"dim small",textContent:S.updateNote||(S.shared.noAuto?"Your saves and settings stay as they are.":"Installs by itself in a moment.")}),e2),b))}
+  if(S.copyError)out.push(el("section",{cls:"card"},el("p",{cls:"state warn",style:"margin:0",textContent:S.copyError})));
+  const g=gameList();tools();out.push(...(Q||F||g.every(x=>x.status==="setup")?g:g.filter(x=>x.status!=="setup")).map(card));
+  const rest=Q||F||g.every(x=>x.status==="setup")?[]:g.filter(x=>x.status==="setup");if(rest.length){const d=el("details",{cls:"rest",open:elsewhere},el("summary",{textContent:"Not on this device ("+rest.length+")"}),el("p",{cls:"dim small",style:"margin:0 0 12px",textContent:"Nothing from these is downloaded here."}),...rest.map(card));d.ontoggle=()=>{elsewhere=d.open};out.push(d)}
+  if(!S.games.length){if(!S.hubError)out.push(el("section",{cls:"card"},el("h2",{textContent:"No games yet"}),el("p",{cls:"dim",style:"margin:6px 0 16px",textContent:"Add the first one. Games you add show up on your other devices too."}),el("div",{cls:"row"},el("button",{cls:"main",textContent:"Find games on this PC",on:finder}),el("button",{textContent:"Add a game",on:()=>add()}))))}
+  else if(!g.length)out.push(el("section",{cls:"card row"},el("span",{cls:"grow",textContent:"No games match."}),el("button",{textContent:"Show all games",on:()=>{Q=F="";$("#tools").replaceChildren();last="";draw()}})));
+  if(S.log&&S.log.length)out.push(el("div",{cls:"row",style:"margin-top:28px"},el("h2",{textContent:"Recent activity",style:"font-size:16px"}),el("span",{cls:"grow"}),el("button",{textContent:"All activity",on:activity_})),el("ul",{cls:"log small"},...S.log.slice(0,5).map(l=>el("li",{},el("time",{textContent:when(l.time)}),el("span",{textContent:(l.device||S.device)+(l.game?" · "+l.game:"")+": "+l.text})))));
+  if(feed&&feed.isConnected)feed.check(S.log);
+  m.replaceChildren(...out);if(foc>=0)m.querySelectorAll("button")[foc]?.focus()}
+let feed=null;
+function activity_(){feed=activityView(()=>api("log"));wide(el("div",{cls:"row",style:"margin-bottom:14px"},el("h2",{textContent:"Activity"}),el("span",{cls:"grow"}),close()),feed);feed.check(S.log)}
+let Q="",F="";
+const needs=g=>g.status==="conflict"||g.status==="error"||g.status==="behind"||g.status==="held"||!!g.warn||!!(g.mods&&["conflict","gone","missing","error","behind"].includes(g.mods.status));
+function gameList(){return orderGames(S.games.filter(g=>(!F||(F==="needs"?needs(g):F==="play"?g.running&&!g.idle:g.status==="setup"))&&hasWords([g.name,g.label,...(g.choices||[]).map(c=>c.label),...(S.devices||[]).filter(d=>d.games&&d.games[g.id]).map(d=>d.name)].filter(Boolean).join(" "),Q)),S.sort||"saved",g=>g.saved||0)}
+function tools(){const t=$("#tools");t.hidden=S.games.length<2;if(t.children.length||t.hidden)return;const redo=()=>{last="";draw()};
+  t.append(searchBox("gq","Search games",Q,v=>{Q=v;redo()}),pickList("gf","Show",[["","All games"],["needs","Needs attention"],["play","Playing now"],["setup","Not set up here"]],F,v=>{F=v;redo()}),pickList("gs","Order",SORTS,S.sort||"saved",v=>{S.sort=v;redo();api("sort",{by:v}).catch(()=>{})}))}
+function options(g){const err=el("p",{cls:"err"}),lo=leaveOut({game:g.id,start:g.leave||[]}),pr=el("input",{type:"text",id:"op",value:(g.procs||[]).join(", ")}),ck=el("input",{type:"checkbox",checked:!g.unchecked}),ok=el("button",{cls:"main",textContent:"Save changes"});
+  ok.onclick=()=>act(ok,err,async()=>{const q={game:g.id,leave:lo.value(),procs:pr.value,check:String(ck.checked)};g.unchecked=!ck.checked;await api("game",q);g.leave=lo.list();if(!g.builtin)g.procs=pr.value.split(",").map(x=>x.trim()).filter(Boolean);$("#dlg").close()});
+  const body=el("div",{},el("div",{cls:"row"},el("h2",{textContent:g.name+" options"}),el("span",{cls:"grow"}),close()),
+    el("p",{cls:"group",textContent:"This device"}),
+    fold("Save folder",g.folder||"Not chosen",el("div",{cls:"row",style:"flex-wrap:nowrap"},el("div",{cls:"path grow",textContent:g.folder||"Not chosen yet"}),el("button",{textContent:g.folder?"Change":"Find saves",on:()=>find(g)}))),
+    g.status==="setup"?null:modsPart(g),
+    el("p",{cls:"group",textContent:"All devices"}),
+    g.builtin?null:fold("Game program",(g.procs||[]).join(", ")||"Not set",pr,el("p",{cls:"dim small",style:"margin:6px 0 0",textContent:"So saves are never replaced while you play. Separate several with commas."})),
+    fold("Files to leave out",leftOut(g.leave),lo.node),
+    fold("Damaged save check",g.unchecked?"Off":"On",el("label",{cls:"check",style:"margin:0"},ck,el("span",{},"Ask before uploading a save that looks damaged",el("div",{cls:"dim small",textContent:"Blank files, many files gone, or less than half the size."})))),
+    deletePart(g,sure,async()=>{$("#dlg").close();take(await api("state"))}),err,el("div",{cls:"row savebar"},ok));
+  saveRow(body,ok,()=>JSON.stringify([lo.list(),lo.typing(),pr.value,ck.checked]));show(body)}
+function workNote(){const w=[...(S.work||[])];for(const g of S.games)if((g.status==="settling"||g.status==="arriving")&&!w.some(x=>x.game===g.name))w.push({game:g.name,what:g.status==="settling"?"up":"down",percent:0});
+  const n=$("#workNote"),t=S.hub&&w.length?workText(w[0])+(w.length>1?" and "+(w.length-1)+" more":""):"";if(n.dataset.t!==t){n.dataset.t=t;n.replaceChildren(...(t?[spin(),t]:[]))}busyBar(!!t,w.length===1?w[0].percent:0)}
+function syncNote(){workNote();const r=S.request,n=$("#syncNote");if(!r||!r.id||Date.now()/1e3-r.time>90){n.textContent="";return}
+  const ds=(S.devices||[]).filter(d=>Date.now()/1e3-d.seen<1020),k=ds.filter(d=>d.synced===r.id).length;n.replaceChildren(...(k<ds.length?[spin(),"Syncing, "+k+" of "+ds.length+" done"]:["All devices that are on have synced"]))}
+$("#syncBtn").onclick=e=>act(e.target,$("#syncNote"),async()=>{await api("syncall");$("#syncNote").textContent="Asking every device to sync"});
+function sure(label,ask,err,fn){const b=el("button",{textContent:label});b.onclick=()=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=ask;b.className="main";setTimeout(()=>{if(b.isConnected&&!b.disabled){b.dataset.sure="";b.className="";b.textContent=label}},5000);return}act(b,err,fn)};return b}
+const back=(g,id,err)=>sure("Go back to this","Use on all devices?",err,async()=>{const s=await api("restore",{game:g.id,version:id});$("#dlg").close();take(s)});
+async function timeline_(g){const t=await api("timeline",{game:g.id}),err=el("p",{cls:"err"});
+  wide(el("div",{cls:"row"},el("h2",{textContent:g.name}),el("span",{cls:"grow"}),close()),err,...playView(t,m=>back(g,m.id,err),async(s,n)=>{const y=$("#dlg").scrollTop;await api("fix",{device:s.id,game:g.id,start:String(s.s),length:String(n)});await timeline_(g);$("#dlg").scrollTop=y}))}
+function wide(...k){show(...k).className="wide"}
+function snap(g){const err=el("p",{cls:"err"}),n=el("input",{type:"text",id:"sn",maxLength:60,placeholder:"Before the big heist"}),ok=el("button",{cls:"main",textContent:"Save snapshot"});
+  ok.onclick=()=>act(ok,err,async()=>{await api("snapshot",{game:g.id,name:n.value});$("#dlg").close()});
+  show(el("h2",{textContent:"Save a snapshot"}),el("p",{cls:"dim",style:"margin:6px 0 0",textContent:"Keeps "+g.name+" as it is right now until you unpin it in History."}),el("label",{htmlFor:"sn",textContent:"Name"}),n,err,el("div",{cls:"row",style:"margin-top:18px"},ok,close()));n.focus()}
+function pickArt(g){const err=el("p",{cls:"err"}),grid=el("div",{cls:"arts"}),q=el("input",{type:"text",id:"aq",value:g.name}),key=el("input",{type:"text",id:"ak",autocomplete:"off",placeholder:S.hasGridKey?"Saved":""}),url=el("input",{type:"text",id:"au",placeholder:"https://"}),file=el("input",{type:"file",accept:"image/*",hidden:true});
+  const use=async from=>{const s=await api("setart",{game:g.id,from});delete arts[g.id];$("#dlg").close();take(s)};
+  const go=el("button",{cls:"main",textContent:"Search"});go.onclick=()=>act(go,err,async()=>{grid.replaceChildren(el("p",{cls:"dim",textContent:"Looking on Steam…"}));let h=[];try{h=await api("artsearch",{term:q.value,key:key.value})}catch(e){grid.replaceChildren();throw e}
+    grid.replaceChildren(...(h.length?h.map(x=>{const b=el("button",{},el("img",{src:x.data,alt:""}),el("span",{textContent:x.name}));b.onclick=()=>act(b,err,()=>use(x.url));return b}):[el("p",{cls:"dim",textContent:"Nothing found. Try another name, or use your own picture."})]))});
+  const pick=el("button",{textContent:"Choose a picture",on:()=>file.click()});file.onchange=()=>{const f=file.files[0];if(f)act(pick,err,async()=>use(await smaller(f)))};
+  const u2=el("button",{textContent:"Use address"});u2.onclick=()=>act(u2,err,()=>use(url.value.trim()));
+  const rm=el("button",{cls:"link",textContent:"Remove cover"});rm.onclick=()=>act(rm,err,()=>use(""));
+  wide(el("div",{cls:"row"},el("h2",{textContent:"Cover for "+g.name}),el("span",{cls:"grow"}),close()),el("div",{cls:"row",style:"flex-wrap:nowrap;margin-top:14px"},q,go),err,grid,
+    el("h3",{textContent:"Your own picture",style:"margin-top:8px"}),el("div",{cls:"row"},pick,file,g.art?rm:null),el("div",{cls:"row",style:"flex-wrap:nowrap;margin-top:8px"},url,u2),
+    el("details",{},el("summary",{textContent:"Search SteamGridDB too"}),el("p",{cls:"dim small",style:"margin:0 0 8px",textContent:"It has covers for games that aren't on Steam. Paste a free API key from your steamgriddb.com preferences, then search again."}),key));go.click()}
+function show(...k){const d=$("#dlg");d.className="";d.replaceChildren(...k);if(!d.open)d.showModal();return d}
+const close=()=>el("button",{textContent:"Close",on:()=>$("#dlg").close()});
+async function find(g){const err=el("p",{cls:"err"}),list=el("div",{cls:"list"},el("p",{cls:"dim",textContent:"Looking for saves…"}));
+  const inp=el("input",{type:"text",value:g.folder||"",id:"fp"});
+  const use=async p=>{const s=await api("folder",{game:g.id,path:p});$("#dlg").close();take(s)};
+  const ok=el("button",{cls:"main",textContent:"Use this folder"});ok.onclick=()=>act(ok,err,()=>use(inp.value));
+  const br=el("button",{textContent:"Browse"});br.onclick=()=>browse(inp.value,p=>{inp.value=p;find2()});
+  const box=[el("h2",{textContent:g.name+" saves"}),g.builtin?list:null,el("label",{htmlFor:"fp",textContent:"Save folder"}),el("div",{cls:"row",style:"flex-wrap:nowrap"},inp,br),err,
+    el("div",{cls:"row",style:"margin-top:18px"},ok,close(),el("span",{cls:"grow"}),g.folder?el("button",{cls:"link",textContent:"Stop syncing here",on:e=>act(e.target,err,()=>use(""))}):null)].filter(Boolean);
+  const find2=()=>show(...box);find2();if(!g.builtin)return;
+  const f=await api("detect",{game:g.id}).catch(()=>[]);
+  list.replaceChildren(...(f.length?[el("p",{cls:"dim",style:"margin:10px 0 0",textContent:f.length>1?"Found more than one. Pick the one you play on.":"Found it:"}),
+    ...f.map(x=>{const b=el("button",{},el("b",{textContent:x.name}),el("div",{cls:"small",textContent:x.saved?"Last saved "+when(x.saved):"No saves yet"}),el("div",{cls:"path",textContent:x.path}));b.onclick=()=>act(b,err,()=>use(x.path));return b})]
+    :[el("p",{cls:"dim",textContent:"Didn't find any. Start the game once and save, or browse to the folder."})]))}
+async function browse(from,done){const d=$("#dlg"),back=d.open?[...d.childNodes]:null;
+  const err=el("p",{cls:"err"}),cur=el("div",{cls:"path"}),list=el("div",{cls:"folders"});let at="";
+  const leave=()=>{if(back)show(...back);else d.close()};
+  const ok=el("button",{cls:"main",textContent:"Choose this folder",on:()=>{leave();done(at)}});
+  const go=async p=>{err.textContent="";let r;try{r=await api("browse",{path:p})}catch(e){if(p)return go("");err.textContent=e.message;return}
+    at=r.path;cur.textContent=at||"Pick a place to start";ok.disabled=!at;
+    list.replaceChildren(...(at?[el("button",{textContent:"↑ Up",on:()=>go(r.parent)})]:[]),...r.items.map(i=>el("button",{textContent:i.name,on:()=>go(i.path)})));list.scrollTop=0};
+  show(el("h2",{textContent:"Choose a folder"}),cur,list,err,el("div",{cls:"row"},ok,el("button",{textContent:"Back",on:leave})));await go(from||"")}
+async function history_(g){const err=el("p",{cls:"err"}),h=await api("history",{game:g.id});
+  const pin=x=>{const p=el("button",{cls:"link",textContent:x.pinned?"Unpin":"Pin",title:"Pinned versions are never cleaned up"});p.onclick=()=>act(p,err,async()=>{await api("pin",{game:g.id,version:x.id,on:String(!x.pinned)});x.pinned=!x.pinned;p.textContent=x.pinned?"Unpin":"Pin";p.closest(".ver").querySelector(".pinned").textContent=x.pinned?" · Pinned":""});return p};
+  const row=x=>{const b=x.current?null:back(g,x.id,err);
+    const why={kept:"kept after a choice",aside:"not picked",restored:"went back to this",waiting:"from a conflict",some:"some files brought back"}[x.reason];
+    return el("div",{cls:"ver"},el("div",{},el("div",{textContent:"Saved "+when(x.saved)},el("span",{cls:"pinned small",style:"color:var(--hot)",textContent:x.pinned?" · "+(x.name||"Pinned"):""})),el("div",{cls:"dim small",textContent:[x.label,x.device,size(x.size),why].filter(Boolean).join(" · ")})),el("button",{cls:"link",textContent:"Files",title:"Compare, or bring back some files",on:()=>files_(g,x,h)}),x.backup?null:pin(x),x.current?el("span",{cls:"small",style:"color:var(--ok)",textContent:"Latest"}):b)};
+  const v=h.filter(x=>!x.backup),k=h.filter(x=>x.backup);
+  resetVersions();const box=el("div"),fill=()=>{const a=findVersions(v),c=findVersions(k);box.replaceChildren(...(a.length?a.map(row):[el("p",{cls:"dim",textContent:v.length?"No versions match.":"Nothing uploaded yet."})]),
+    ...(c.length?[el("h2",{textContent:"Backups on this device",style:"font-size:16px;margin:24px 0 8px"}),el("p",{cls:"dim small",style:"margin:0 0 8px",textContent:"Made just before a download replaced these saves."}),...c.map(row)]:[]))};fill();
+  show(el("div",{cls:"row",style:"margin-bottom:16px"},el("h2",{textContent:g.name+" history"}),el("span",{cls:"grow"}),close()),h.length>4?versionTools(h,fill):"",err,box)}
+function files_(g,x,h){wide(el("div",{cls:"row"},el("h2",{textContent:"Files in this version"}),el("span",{cls:"grow"}),el("button",{textContent:"Back",on:()=>history_(g)}),close()),el("p",{cls:"dim",style:"margin:4px 0 0",textContent:g.name+", saved "+when(x.saved)+" on "+x.device+"."}),
+  ...diffView({game:g.id,x,all:h,ask:sure,done:async()=>{$("#dlg").close();take(await api("state"))}}))}
+async function finder(){const err=el("p",{cls:"err"}),list=el("div"),note=el("p",{cls:"dim",role:"status",textContent:"Looking for games…"});let q="",all=[];
+  const row=f=>{const b=el("button",{textContent:f.game?"Use":"Add",title:f.path,on:()=>f.game?act(b,err,async()=>{const s=await api("folder",{game:f.game,path:f.path});$("#dlg").close();take(s)}):add(f)});
+    return el("div",{cls:"ver"},el("div",{},el("div",{},el("b",{textContent:f.name})),el("div",{cls:"dim small",textContent:[f.from,f.cloud&&"Uses Steam Cloud",f.game&&"Shared by your other devices","Last saved "+when(f.saved),size(f.size)].filter(Boolean).join(" · ")}),el("div",{cls:"path",textContent:f.path})),b)};
+  const fill=()=>{const k=all.filter(f=>hasWords(f.name+" "+f.path,q));list.replaceChildren(...(k.length||!all.length?k.map(row):[el("p",{cls:"dim",textContent:"No games match."})]))};
+  const box=searchBox("fq","Search",q,v=>{q=v;fill()});box.style.width="100%";box.hidden=true;
+  wide(el("div",{cls:"row"},el("h2",{textContent:"Games on this PC"}),el("span",{cls:"grow"}),el("button",{textContent:"Back",on:()=>add()}),close()),note,box,err,list);
+  try{all=await api("games")}catch(e){note.textContent="";err.textContent=e.message;return}
+  note.textContent=all.length?"Nothing syncs until you add it. Steam already syncs the ones marked Steam Cloud, so you can usually leave those.":"Didn't find any other games with saves. You can still add one by its folder.";box.hidden=all.length<8;fill()}
+function add(f={}){const err=el("p",{cls:"err"}),n=el("input",{type:"text",id:"an",value:f.name||""}),p=el("input",{type:"text",id:"ap",value:f.path||""}),x=el("input",{type:"text",id:"ax",placeholder:"Game.exe",value:(f.procs||[]).join(", ")}),lo=leaveOut({path:()=>p.value.trim(),start:f.leave||[]});p.onchange=()=>lo.load();
+  const br=el("button",{textContent:"Browse"});br.onclick=()=>browse(p.value,v=>{p.value=v;lo.load()});
+  const ok=el("button",{cls:"main",textContent:"Add game"});ok.onclick=()=>act(ok,err,async()=>{const r=await api("add",{name:n.value,path:p.value,procs:x.value,exclude:lo.value()});$("#dlg").close();take(r)});
+  show(el("div",{cls:"row"},el("h2",{textContent:"Add a game"}),el("span",{cls:"grow"}),el("button",{textContent:"Find games on this PC",on:finder})),el("label",{htmlFor:"an",textContent:"Name"}),n,el("label",{htmlFor:"ap",textContent:"Save folder on this device"}),el("div",{cls:"row",style:"flex-wrap:nowrap"},p,br),
+    el("label",{htmlFor:"ax",textContent:"Game program"}),x,el("p",{cls:"dim small",style:"margin:6px 0 0",textContent:"The program that runs while you play. Without it, PyroSync can't tell you're playing and could replace saves mid-game. Check it if it was filled in for you. Separate several with commas."}),
+    el("section",{cls:"part"},el("h3",{textContent:"Files to leave out"}),lo.node),err,el("div",{cls:"row",style:"margin-top:18px"},ok,close()))}
+function settings(){
+  const e1=el("p",{cls:"err"}),e2=el("p",{cls:"err"}),e3=el("p",{cls:"err"}),e4=el("p",{cls:"err"}),e6=el("p",{cls:"err"});
+  const chk=(t,sub,on,f)=>{const i=el("input",{type:"checkbox",checked:on});i.onchange=()=>act(i,e1,async()=>{try{take(await f(i.checked));sums()}catch(e){i.checked=!i.checked;throw e}});return el("label",{cls:"check"},i,el("span",{},t,el("div",{cls:"dim small",textContent:sub})))};
+  const h=S.shared,keep=el("input",{type:"number",id:"kp",min:3,max:500,value:h.keep}),days=el("input",{type:"number",id:"dy",min:0,max:365,value:h.days}),auto=el("input",{type:"checkbox",checked:!h.noAuto}),idle=el("select",{id:"il"},...[[5,"5 minutes"],[0,"10 minutes"],[15,"15 minutes"],[30,"30 minutes"],[-1,"Never"]].map(([v,t])=>el("option",{value:v,textContent:t,selected:(h.idle||0)===v})));
+  const put=async()=>{await api("shared",{keep:keep.value,days:days.value,auto:String(auto.checked),idle:idle.value});S.shared={keep:+keep.value,days:+days.value,noAuto:!auto.checked,idle:+idle.value};e2.textContent="";sums()};
+  const sv=el("button",{textContent:"Save"});sv.onclick=()=>{const less=+keep.value<S.shared.keep||+days.value<S.shared.days;if(less&&sv.dataset.sure!=="1"){sv.dataset.sure="1";sv.className="main";sv.textContent="Delete older versions and save?";return}act(sv,e2,async()=>{await put();sv.dataset.sure="";sv.className="";sv.textContent="Saved";setTimeout(()=>sv.textContent="Save",2000)})};
+  auto.onchange=()=>{keep.value=S.shared.keep;days.value=S.shared.days;act(auto,e4,put)};
+  const e5=el("p",{cls:"err"});idle.onchange=()=>{keep.value=S.shared.keep;days.value=S.shared.days;act(idle,e5,put)};
+  const zf=el("input",{type:"file",accept:".zip",hidden:true}),zb=el("button",{textContent:"Add update zip",on:()=>zf.click()}),zn=el("span",{cls:"dim small",role:"status"});
+  zf.onchange=()=>{const f=zf.files[0];zf.value="";if(f)act(zb,e4,async()=>{zn.textContent="Checking and uploading…";try{zn.textContent="PyroSync "+await upload(f)+" is on the server."}catch(e){zn.textContent="";throw e}})};
+  const cu=el("button",{textContent:"Check for updates"});cu.onclick=()=>act(cu,e4,async()=>{zn.textContent="Checking…";try{const v=(await api("published")).version;zn.textContent=v?"PyroSync "+v+" is on your share.":S.update?"PyroSync "+S.update+" is ready.":"You have the newest version."}catch(e){zn.textContent="";throw e}});
+  const used=S.games.reduce((t,g)=>t+(g.stored||0),0);
+  const cp=el("input",{type:"text",id:"cp",value:S.copy||"",placeholder:S.os==="windows"?"E:\\Save backup":"/var/mnt/backup"}),cb=el("button",{textContent:"Browse"}),cs=el("button",{textContent:"Save"}),co=el("button",{cls:"link",textContent:"Turn off"});
+  cb.onclick=()=>browse(cp.value,p=>{cp.value=p});cs.onclick=()=>act(cs,e3,async()=>{take(await api("copy",{path:cp.value}));settings()});co.onclick=()=>act(co,e3,async()=>{take(await api("copy",{path:""}));settings()});
+  const bye=el("button",{textContent:"Quit PyroSync"});bye.onclick=()=>act(bye,e1,async()=>{await api("quit");$("#dlg").close();clearInterval(timer);$("#main").replaceChildren(el("section",{cls:"card"},el("p",{style:"margin:0",textContent:"PyroSync has stopped. You can close this window."})));$("#syncBtn").hidden=$("#addBtn").hidden=$("#setBtn").hidden=true});
+  const su=setup();su.firstChild.remove();
+  const idleText=()=>{const n=S.shared.idle||0;return n<0?"Always counts":"Pauses after "+(n||10)+" minutes"};
+  const fs=kept("Starting and syncing","",chk("Start with "+(S.os==="windows"?"Windows":"this device"),"Runs in the background so saves sync without opening this window.",S.autorun,v=>api("options",{autorun:String(v)})),
+      chk("Sync automatically","Turn off to upload and download with buttons instead.",!S.manual,v=>api("options",{manual:String(!v)})),
+      chk("Notifications","When newer saves arrive, when it's safe to switch devices after playing, or when something needs you.",!S.silent,v=>api("options",{silent:String(!v)})),e1),
+    fc=kept("Second copy","",el("p",{cls:"dim small",style:"margin:0 0 10px",textContent:"Copies every version to a folder on this device too, best on another drive or in a cloud folder."+(S.copy&&S.copyAt?" Last copied "+when(S.copyAt)+".":"")}),el("div",{cls:"row",style:"flex-wrap:nowrap"},cp,cb),e3,el("div",{cls:"row",style:"margin-top:12px"},cs,S.copy?co:null)),
+    ft=kept("Theme","",themePicker(S.theme,async k=>{document.documentElement.dataset.theme=k;S.theme=k;sums();await api("theme",{name:k}).catch(e=>{e6.textContent=e.message})}),e6),
+    fv=kept("Versions to keep","",el("p",{cls:"dim small",style:"margin:0",textContent:"For every game. Snapshots and pinned versions are always kept. Using "+size(used)+" now."}),
+      el("div",{cls:"nums"},el("div",{},el("label",{htmlFor:"kp",textContent:"Newest versions"}),keep),el("div",{},el("label",{htmlFor:"dy",textContent:"Daily versions, in days"}),days)),e2,el("div",{cls:"row",style:"margin-top:12px"},sv)),
+    fp=kept("Play time","",el("label",{htmlFor:"il",style:"margin-top:0",textContent:"Stop the clock when nobody has touched the game for"}),idle,el("p",{cls:"dim small",style:"margin:8px 0 0",textContent:"You can also fix a session in Timeline. "+(S.idleNote||"")}),e5),
+    fu=kept("Updates","",el("p",{cls:"dim small",style:"margin:0",textContent:"One update reaches every device, through your share. You can also add a PyroSync.zip yourself."+(S.updateNote?" "+S.updateNote:"")}),el("div",{cls:"row",style:"margin-top:10px"},cu,zb,zn,zf),e4,
+      el("label",{cls:"check"},auto,el("span",{},"Update devices automatically",el("div",{cls:"dim small",textContent:"Looks for new versions on GitHub a few times a day. Waits until no game is open."}))));
+  function sums(){fs.now(S.manual?"With buttons":"Automatic");fc.now(S.copy||"Off");ft.now(themeName(S.theme));fv.now(keepText(S.shared));fp.now(idleText());fu.now(S.update?S.update+" is ready":S.shared.noAuto?"By hand":"Automatic")}
+  sums();show(el("div",{cls:"row"},el("h2",{textContent:"Settings"}),el("span",{cls:"grow"}),close()),
+    el("p",{cls:"group",textContent:"This device"}),fs,kept("Name and server",S.device,su),fc,
+    el("p",{cls:"group",textContent:"All devices"}),kept("Devices",(S.devices||[]).length+"",devicePart(S.devices||[],S.deviceId,d=>Date.now()/1e3-d.seen<1020,sure,async()=>{take(await api("state"));settings()})),ft,fv,fp,fu,
+    el("div",{cls:"row",style:"margin-top:20px"},bye,el("span",{cls:"dim small grow",textContent:"Closing this window doesn't stop syncing."}),el("span",{cls:"dim small",textContent:"Version "+S.version})))}
+$("#addBtn").onclick=()=>add();$("#setBtn").onclick=()=>{openFold="";settings()};
+let fails=0;async function poll(){if(busy)return;try{const s=await api("state");fails=0;if(busy)return;if(S&&S.version&&S.version!==s.version){location.reload();return}S=s;draw();syncNote()}catch(e){if(++fails===2){last="";$("#main").replaceChildren(el("section",{cls:"card"},el("p",{cls:"state warn",style:"margin:0",textContent:e.message})))}}}
+poll();const timer=setInterval(poll,2000);
+</script></body></html>

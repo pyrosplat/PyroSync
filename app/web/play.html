@@ -1,0 +1,202 @@
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px 16px;margin:18px 0 0}.tiles div{min-width:0}.tiles dt{color:var(--dim);font-size:14px}.tiles dd{margin:0;font-size:21px;font-weight:600;line-height:1.3}.tiles small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
+.on{display:grid;grid-template-columns:minmax(80px,auto) 1fr auto;gap:8px 12px;align-items:center;margin:10px 0 0}.on i{height:10px;border-radius:0 4px 4px 0;display:block}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--dim);margin:10px 0 8px}.key span{display:flex;align-items:center;gap:7px}.key i{width:14px;height:10px;border-radius:3px}
+.key i.sv,.more i.sv,.sv{width:9px;height:9px;border-radius:50%;background:var(--text);display:block}.key i.sv.pin,.more i.sv.pin,.sv.pin{border-radius:1px;transform:rotate(45deg)}.part-h{font-size:17px;margin:28px 0 8px}.more em{font-style:normal}
+.tl{display:grid;grid-template-columns:74px 1fr 58px;gap:0 10px;align-items:center;width:100%;text-align:left}
+.hrs{color:var(--dim);font-size:12px;position:relative;height:18px}.hrs span{position:absolute;white-space:nowrap;transform:translateX(-50%)}.hrs span:first-child{transform:none}.hrs span:last-child{transform:translateX(-100%)}
+button.tl{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:4px 0;min-height:46px;font-size:14px}button.tl:hover{background:var(--in)}
+.lane{position:relative;height:34px;background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/25% 100%}
+.lane b{position:absolute;top:18px;height:11px;border-radius:3px;min-width:3px}.lane .sv{position:absolute;top:4px;margin-left:-4px;box-shadow:0 0 0 2px var(--card)}
+.tot{text-align:right;color:var(--dim)}.gap{color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding:6px 0}
+.more{padding:2px 0 14px}.more>div{display:flex;gap:10px;align-items:center;padding:6px 0;flex-wrap:wrap}.more i{flex:0 0 10px;height:10px;border-radius:3px}.more .sv{flex:0 0 9px}.more span{flex:1;min-width:150px}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:10px}
+.themes button{padding:0;overflow:hidden;text-align:left;background:var(--bg);color:var(--text);border:2px solid var(--line);border-radius:12px;min-height:0;font-size:14px;font-family:inherit}
+.themes button[aria-pressed=true]{border-color:var(--hot)}.themes button>span{display:block;padding:8px 10px;background:var(--card)}.themes button>i{display:flex;gap:6px;padding:14px 10px}.themes b{width:18px;height:18px;border-radius:50%;background:var(--hot)}.themes b:nth-child(2){background:var(--ok)}.themes b:nth-child(3){background:var(--text)}
+.arts{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;margin:14px 0}.arts button{padding:0;border-radius:8px;overflow:hidden;background:var(--in);font-size:13px;line-height:1.3;text-align:left;min-height:0}.arts img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block}.arts span{display:block;padding:6px 8px}
+.fixbox{background:var(--in);border-radius:10px;padding:12px 14px!important;margin:4px 0 10px;flex-direction:column;align-items:stretch!important}.fixbox>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fixbox input{width:96px}.fixbox button{background:var(--press)}.fixbox .err{margin:0}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.tools input{flex:1 1 220px;min-width:0}.tools select{flex:0 1 auto;min-width:0}
+input[type=search],.tools select{font:inherit;color:inherit;background:var(--field);border:1px solid var(--edge);border-radius:8px;padding:9px 12px;min-height:44px;width:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chips button{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;text-align:left;overflow-wrap:anywhere}.chips small{color:var(--dim);font-size:14px}
+.files{max-height:300px;overflow:auto;background:var(--field);border-radius:8px;padding:4px 12px;margin-top:10px}.files label{display:flex;gap:12px;align-items:center;font-weight:400;margin:0;padding:7px 0;min-height:42px;cursor:pointer}.files input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--hot)}.files span{flex:1;min-width:0;overflow-wrap:anywhere}.files small{color:var(--dim);font-size:14px;flex:0 0 auto}.files .out span{color:var(--dim)}
+.diff{margin:14px 0}.diff .r{display:flex;gap:12px;align-items:center;padding:7px 0;min-height:42px;border-top:1px solid var(--line);font-weight:400;margin:0}.diff input{flex:0 0 20px;width:20px;height:20px;margin:0;accent-color:var(--hot)}.diff input[hidden]{display:block;visibility:hidden}.diff .n{flex:1;min-width:0;overflow-wrap:anywhere}.diff small{color:var(--dim);font-size:14px;flex:0 0 auto;max-width:46%;text-align:right}.diff .dirn{font-weight:600}.diff .gone .n{color:var(--dim)}
+.sz{color:var(--dim);font-size:15px;font-weight:400;margin-left:10px;white-space:nowrap}
+.fold{border-top:1px solid var(--line)}.fold:last-of-type{border-bottom:1px solid var(--line)}.fold>summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0;color:var(--text);cursor:pointer;list-style:none}.fold>summary::-webkit-details-marker{display:none}.fold>summary::before{content:"";flex:0 0 7px;height:7px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-left:2px}.fold[open]>summary::before{transform:rotate(45deg)}
+.fold>summary b{flex:0 0 auto;font-weight:600}.fold>summary span{flex:1;min-width:0;text-align:right;color:var(--dim);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fold>div{padding:4px 0 20px}.devrow{display:flex;gap:12px;align-items:center;padding:9px 0}.devrow>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.spin{display:inline-block;flex:0 0 auto;width:14px;height:14px;border:2px solid var(--edge);border-top-color:var(--hot);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:8px}@keyframes spin{to{transform:rotate(1turn)}}
+.busybar{position:fixed;top:0;left:0;right:0;height:3px;z-index:5;overflow:hidden;background:var(--line)}.busybar[hidden]{display:none}.busybar i{display:block;height:100%;width:30%;background:var(--hot);animation:slide 1.3s ease-in-out infinite}.busybar.known i{animation:none;transition:width .6s}@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(430%)}}
+.meter{height:6px;border-radius:3px;background:var(--in);overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:var(--hot);transition:width .6s}
+@media(prefers-reduced-motion:reduce){.spin{animation:none;border-color:var(--hot)}.busybar i{animation:none;width:100%}.busybar i,.meter i{transition:none}}
+.savebar{position:sticky;bottom:-24px;margin:12px 0 -24px;padding:12px 0 20px;background:var(--card)}.savebar:has(button[hidden]){display:none}.day>summary span{flex:1}.act{display:flex;gap:14px;padding:9px 0;border-top:1px solid var(--line)}.act:first-child{border-top:0}.act time{flex:0 0 74px;color:var(--dim);font-size:14px;padding-top:2px}.act>div{flex:1;min-width:0;overflow-wrap:anywhere}.act small{display:block;color:var(--dim);font-size:14px}.act .bad{color:var(--bad)}
+.group{color:var(--dim);font-size:14px;font-weight:600;margin:22px 0 6px}
+.addrow{display:flex;gap:8px;margin-top:10px}.addrow input{flex:1;min-width:0;width:auto}
+@media(max-width:500px){.tools input{flex-basis:100%}.tools select{flex:1 1 0}.four select{flex:1 1 40%}.tl{grid-template-columns:58px 1fr 50px;gap:0 8px}.tiles{grid-template-columns:1fr 1fr}}
+</style>
+<script>
+"use strict";
+const HUES=[1,2,3,4,5,6,7,8].map(i=>"var(--s"+i+")");
+const THEMES=[["auto","Automatic"],["ember","Ember"],["daylight","Daylight"],["midnight","Midnight"],["vice","Vice"],["sanctuary","Sanctuary"],["frost","Frost"],["terminal","Terminal"]];
+// themePicker shows each theme in its own colors.
+function themePicker(now,pick){const box=document.createElement("div");box.className="themes";for(const[k,t]of THEMES){const b=document.createElement("button"),i=document.createElement("i"),s=document.createElement("span");b.dataset.theme=k;i.append(...[1,2,3].map(()=>document.createElement("b")));s.textContent=t;b.append(i,s);b.setAttribute("aria-pressed",String(k===now));
+  b.onclick=()=>{box.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));pick(k)};box.append(b)}return box}
+// smaller turns a photo into a cover-sized picture before it goes to the share.
+function smaller(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=()=>no(Error("Couldn't read that picture."));r.onload=()=>{const m=new Image();m.onerror=()=>no(Error("That isn't a picture this device can open."));m.onload=()=>{const k=Math.min(1,600/m.width,900/m.height),c=document.createElement("canvas");c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);c.getContext("2d").drawImage(m,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.9))};m.src=r.result};r.readAsDataURL(file)})}
+// Games: what is typed must all appear somewhere; games that need a choice stay on top, ones not set up go last.
+const SORTS=[["saved","Last saved"],["played","Most played"],["name","Name"]];
+const pickList=(id,label,opts,now,fn)=>{const s=el("select",{id,title:label},...opts.map(([v,t])=>el("option",{value:v,textContent:t,selected:v===now})));s.setAttribute("aria-label",label);s.onchange=()=>{s.blur();fn(s.value)};return s};
+const searchBox=(id,label,now,fn)=>{const i=el("input",{type:"search",id,placeholder:label,value:now,autocomplete:"off",spellcheck:false,enterKeyHint:"search"});i.setAttribute("aria-label",label);i.oninput=()=>fn(i.value);i.onkeydown=e=>{if(e.key==="Enter")i.blur()};return i};
+const hasWords=(text,q)=>{const t=text.toLowerCase();return q.toLowerCase().split(/\s+/).every(w=>t.includes(w))};
+function orderGames(list,by,saved){const rank=g=>g.status==="conflict"?0:g.status==="setup"?2:1,name=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true});
+  return[...list].sort((a,b)=>rank(a)-rank(b)||(by==="name"?0:by==="played"?(b.played?.total||0)-(a.played?.total||0):saved(b)-saved(a))||name(a,b))}
+// Versions in History: search, one device or only pinned ones, and the order.
+let VF={q:"",show:"",by:"new"};const resetVersions=()=>{VF={q:"",show:"",by:"new"}};
+function findVersions(list){const f=list.filter(x=>(!VF.show||(VF.show==="pin"?x.pinned:x.device===VF.show.slice(2)))&&hasWords([x.name,x.label,x.device,when(x.saved),new Date(x.saved*1e3).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric",year:"numeric"})].filter(Boolean).join(" "),VF.q));
+  return VF.by==="new"?f:f.sort((a,b)=>VF.by==="old"?a.time-b.time:b.size-a.size)}
+function versionTools(list,again){const ds=[...new Set(list.map(x=>x.device))].sort(),set=k=>v=>{VF[k]=v;again()};
+  return el("div",{cls:"tools"},searchBox("vq","Search versions",VF.q,set("q")),pickList("vs","Show",[["","All versions"],["pin","Pinned"],...(ds.length>1?ds.map(d=>["d:"+d,d]):[])],VF.show,set("show")),pickList("vb","Order",[["new","Newest first"],["old","Oldest first"],["big","Largest first"]],VF.by,set("by")))}
+// leaveOut picks which files stay on each device. o: {game, path(), start}
+function leaveOut(o){let list=[...o.start],turn=0,shown=null;const files=n=>n===1?"1 file":n+" files";
+  const chips=el("div",{cls:"chips"}),note=el("p",{cls:"dim small",role:"status"}),rows=el("div",{cls:"files",hidden:true}),err=el("p",{cls:"err"}),name=el("input",{type:"text",id:"lo",placeholder:"settings.ini, *.log, mods/",autocapitalize:"none",autocomplete:"off",spellcheck:false}),b=el("button",{textContent:"Leave out"});
+  const find=searchBox("lf","Search files","",()=>load());find.hidden=true;find.style.cssText="width:100%;margin-top:12px";
+  const typed=()=>{for(const p of name.value.split(",").map(x=>x.trim()).filter(Boolean))if(!list.includes(p))list.push(p);name.value=""};
+  const entry=p=>{const safe=p.replace(/[*?[\]\\,\n]/g,"?");return!p.includes("/")&&shown.files.some(f=>f.p.endsWith("/"+p))?"/"+safe:safe};
+  const tags=()=>chips.replaceChildren(...list.map(p=>{const n=shown&&shown.hits[p.replaceAll("\\","/").replace(/^\.\//,"")]||0,x=el("button",{type:"button",on:()=>{list=list.filter(y=>y!==p);load()}},el("span",{textContent:p}),shown&&(n>0||!shown.from)&&el("small",{textContent:n?files(n):"not here"}),el("span",{textContent:"\u00d7"}));x.setAttribute("aria-label","Sync "+p+" again");return x}));
+  async function load(){const t=++turn,path=o.path?o.path():"";err.textContent="";if(!o.game&&!path){tags();return}
+    let v;try{v=await api("files",{game:o.game||"",path,leave:list.join("\n"),find:find.value})}catch(e){if(t===turn){tags();err.textContent=e.message}return}
+    if(t!==turn)return;shown=v;tags();const y=rows.scrollTop;rows.hidden=!v.total;find.hidden=v.total<12;
+    note.textContent=!v.total?"No files to show yet. You can still type names.":"Ticked files sync: "+(v.total-v.out)+" of "+v.total+(v.from?", from the latest save on "+v.from:"")+"."+(v.match>v.files.length?" Showing the first "+v.files.length+", so search for others.":"");
+    rows.replaceChildren(...(v.files.length?v.files.map(f=>{const i=el("input",{type:"checkbox",checked:!f.by.length});i.onchange=()=>{if(i.checked)list=list.filter(x=>!f.by.includes(x.replaceAll("\\","/").replace(/^\.\//,"")));else list.push(entry(f.p));load()};return el("label",{cls:f.by.length?"out":""},i,el("span",{textContent:f.p}),el("small",{textContent:f.by.length?"left out":size(f.s)}))}):[el("p",{cls:"dim small",style:"padding:10px 0;margin:0",textContent:"No file has that name."})]));rows.scrollTop=y}
+  b.type="button";b.onclick=()=>{typed();load()};name.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();typed();load()}};load();
+  return{load,value:()=>{typed();return list.join("\n")},list:()=>list,typing:()=>name.value.trim(),node:el("div",{},el("p",{cls:"dim small",style:"margin:0",textContent:"Each device keeps its own copy of these, like graphics or control settings. This applies to all your devices."}),chips,el("div",{cls:"addrow"},name,b),err,find,rows,note)}}
+// diffView shows how a version differs from another one, and can bring back part of it.
+// o: {game, x, all, ask(button label, question, error line, work), done()}
+function diffView(o){const picked=new Set(),err=el("p",{cls:"err"}),box=el("div",{cls:"diff"}),sum=el("p",{cls:"dim small",role:"status"}),go=el("div"),later=o.all.filter(y=>y.time<o.x.time&&!y.backup),cur=o.all.find(y=>y.current);
+  const others=o.all.filter(y=>y.id!==o.x.id),start=o.x.current?(later.sort((a,b)=>b.time-a.time)[0]||{}).id:cur&&cur.id;
+  const name=y=>(y.current?"Latest, ":y.backup?"Backup, ":"")+(y.name?y.name+", ":"")+when(y.saved)+(y.current?"":", "+y.device);
+  const sel=pickList("dw","Compare with",others.map(y=>[y.id,name(y)]),start,v=>load(v));let v;
+  const covered=p=>[...picked].some(k=>k.endsWith("/")&&p.startsWith(k));
+  const kinds={changed:r=>r.old===r.new?"different":size0(r.old)+", other has "+size0(r.new),old:r=>"only here, "+size0(r.old),new:()=>"only in the other"};
+  const size0=n=>n?size(n):"blank";
+  function draw(){const root={d:new Map(),f:[]};for(const r of v.rows){const k=r.p.split("/");let n=root;for(const x of k.slice(0,-1)){if(!n.d.has(x))n.d.set(x,{d:new Map(),f:[]});n=n.d.get(x)}n.f.push([k.at(-1),r])}
+    const out=[];const tick=(key,on,can,dis)=>{const i=el("input",{type:"checkbox",checked:on,disabled:dis,hidden:!can});i.onchange=()=>{i.checked?picked.add(key):picked.delete(key);draw()};return i};
+    const walk=(n,at,depth)=>{for(let[k,c]of n.d){let p=at+k+"/";while(c.d.size===1&&!c.f.length){const[k2,c2]=[...c.d][0];k+="/"+k2;p+=k2+"/";c=c2}
+        const inn=covered(at),any=v.rows.some(r=>r.k!=="new"&&r.p.startsWith(p));out.push(el("label",{cls:"r"+(any?"":" gone"),style:"padding-left:"+depth*22+"px"},v.pick&&tick(p,inn||picked.has(p),any,inn),el("span",{cls:"n dirn",textContent:k+"/"}),el("small",{textContent:"folder"})));walk(c,p,depth+1)}
+      for(const[k,r]of n.f){const inn=covered(r.p),can=r.k!=="new";out.push(el("label",{cls:"r"+(r.k==="new"?" gone":""),style:"padding-left:"+depth*22+"px"},v.pick&&tick(r.p,inn||picked.has(r.p),can,inn),el("span",{cls:"n",textContent:k}),el("small",{textContent:kinds[r.k](r)})))}};
+    walk(root,"",0);const y=box.scrollTop;box.replaceChildren(...(out.length?out:[el("p",{style:"margin:0",textContent:"No files differ."})]));box.scrollTop=y;
+    const back=v.rows.filter(r=>r.k!=="new"&&(picked.has(r.p)||covered(r.p))).length,drop=v.rows.filter(r=>r.k==="new"&&covered(r.p)).length,n=x=>x===1?"1 file":x+" files";
+    sum.textContent=back||drop?"Brings back "+n(back)+(drop?" and removes "+n(drop)+" that "+(drop===1?"was":"were")+" added since":"")+". Everything else stays as it is.":[v.same?n(v.same)+" the same.":"",v.more?"Showing the first "+v.rows.length+" differences.":"",v.pick&&v.rows.length?"Tick files to bring them back. If the game splits one save over several files, tick its whole folder.":""].filter(Boolean).join(" ");
+    go.hidden=!back&&!drop}
+  async function load(w){err.textContent="";picked.clear();go.hidden=true;try{v=await api("compare",{game:o.game,version:o.x.id,with:w||""});draw()}catch(e){box.replaceChildren();sum.textContent="";err.textContent=e.message}}
+  go.append(o.ask("Bring back ticked files","Use on all devices?",err,async()=>{const k=[...picked];await api("some",{game:o.game,version:o.x.id,files:k.filter(x=>!x.endsWith("/")&&!covered(x)).join("\n"),dirs:k.filter(x=>x.endsWith("/")).map(x=>x.slice(0,-1)).join("\n")});await o.done()}));go.style.marginTop="14px";go.hidden=true;
+  if(!others.length)return[el("p",{cls:"dim",textContent:"There's no other version to compare with yet."})];
+  load(start);return[el("label",{htmlFor:"dw",textContent:"Compare with"}),el("div",{cls:"tools",style:"margin:0"},sel),box,sum,err,go]}
+// fold is one closed section with its current value beside the title. Opening one closes the others.
+const fold=(title,now,...k)=>{const d=el("details",{cls:"fold"},el("summary",{},el("b",{textContent:title}),el("span",{textContent:now})),el("div",{},...k));d.setAttribute("name","fold");d.now=t=>{d.firstChild.lastChild.textContent=t};return d};
+// kept is a fold that is still open after the page is drawn again.
+let openFold="";const kept=(title,now,...k)=>{const d=fold(title,now,...k);d.open=openFold===title;d.ontoggle=()=>{if(d.open)openFold=title;else if(openFold===title&&d.isConnected)openFold=""};return d};
+const themeName=k=>(THEMES.find(t=>t[0]===k)||["",""])[1],keepText=h=>"Newest "+h.keep+(h.days?", daily for "+h.days+" days":"");
+const leftOut=l=>!l||!l.length?"None":l.length>2?l.length+" entries":l.join(", ");
+// saveRow shows its button only once something in the box differs from how it was.
+function saveRow(box,ok,now){const was=now();ok.hidden=true;const look=()=>setTimeout(()=>{ok.hidden=now()===was});for(const e of["input","change","click","keyup"])box.addEventListener(e,look);return ok}
+const spin=()=>{const s=el("span",{cls:"spin"});s.setAttribute("aria-hidden","true");return s};
+const meter=p=>p>0?el("div",{cls:"meter"},el("i",{style:"width:"+p+"%"})):null;
+// busyBar is the thin line at the top of the window: how far along it is if that's known, moving if not.
+function busyBar(on,percent){const b=document.getElementById("busy");b.hidden=!on;b.className="busybar"+(percent>0?" known":"");b.firstChild.style.width=percent>0?percent+"%":""}
+const WORK={up:"Uploading",down:"Downloading","mods-up":"Uploading mods for","mods-down":"Downloading mods for","mods-check":"Checking mods for"};
+const workText=w=>WORK[w.what]+" "+w.game+(w.percent?", "+w.percent+"%":"");
+// deletePart is the last section of a game's options. ask is the page's two-step button.
+function deletePart(g,ask,done){const err=el("p",{cls:"err"}),b=ask("Delete from server","Delete for good?",err,async()=>{await api("delgame",{game:g.id});await done()});
+  return fold("Delete from server",g.count?g.count+(g.count===1?" version, ":" versions, ")+size(g.stored):"",el("p",{style:"margin:0 0 8px",textContent:"Deletes every version of "+g.name+" on the server, including pinned ones and shared mods, and stops syncing it on all devices. This can't be undone."}),el("p",{cls:"dim small",style:"margin:0 0 12px",textContent:"The saves and mods on your devices stay where they are."+(g.builtin?" You can set it up again later.":" To sync it again, add it again.")}),b,err)}
+// devicePart lists every device, with a way to take old ones off.
+function devicePart(devs,me,isOn,ask,done){const err=el("p",{cls:"err"});
+  return el("div",{},...(devs.length?devs.map(d=>el("div",{cls:"devrow"},el("div",{},el("b",{textContent:d.name+(d.id===me?" (this one)":"")}),el("div",{cls:"small dim",textContent:(d.id===me||isOn(d)?"On now":"Last on "+when(d.seen))+" \u00b7 "+(d.version?"version "+d.version:"older than 1.3")})),d.id===me?null:ask("Remove","Remove it?",err,async()=>{await api("deldevice",{device:d.id});await done()}))):[el("p",{cls:"dim",textContent:"None yet."})]),err,el("p",{cls:"dim small",style:"margin:10px 0 0",textContent:"Remove one you no longer use. Its saves in History and its play time stay. If PyroSync still runs on it, it comes back by itself."}))}
+// The activity feed: one closed section for each day, the newest one open. Choices last while the window is open.
+const KINDS=[["","All types"],["up","Uploads"],["down","Downloads"],["mods","Mods"],["play","Playing"],["change","Choices and changes"],["problem","Problems"],["update","App updates"]];
+function kindsOf(l){const t=l.text,k=[];if(l.bad||/^needs your choice|holding back|was cut off|nothing was saved/.test(t))k.push("problem");
+  if(/^(updating from|added PyroSync|couldn't update)/.test(t))k.push("update");else if(/^(started|stopped) playing/.test(t))k.push("play");else if(!/^(now leaves|saved a snapshot|brought back)/.test(t)&&/\bmods\b/.test(t))k.push("mods");
+  else if(/^uploaded/.test(t))k.push("up");else if(/^(downloaded|updated the saves)/.test(t))k.push("down");else if(!k.length)k.push("change");return k}
+let AF={q:"",dev:"",game:"",kind:"",by:"new"},dayOpen={};
+function activityView(load){const box=el("div"),bar=el("div",{cls:"tools four"}),sum=el("div",{cls:"row",style:"display:flex;align-items:center;gap:12px;min-height:44px"}),list=el("div"),err=el("p",{cls:"err"});box.append(bar,sum,err,list);let lines=[],opts="",top=null;
+  const set=k=>v=>{AF[k]=v;dayOpen={};draw()};
+  const day=l=>{const d=new Date(l.time*1e3);return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()};
+  const dayName=t=>{const d=new Date(t*1e3),a=new Date(),k=Math.round((new Date(a.getFullYear(),a.getMonth(),a.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);return k===0?"Today":k===1?"Yesterday":d.toLocaleDateString([],{weekday:"long",month:"short",day:"numeric",...(d.getFullYear()!==a.getFullYear()?{year:"numeric"}:{})})};
+  const rowOf=l=>el("div",{cls:"act"},el("time",{textContent:new Date(l.time*1e3).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}),el("div",{},el("span",{cls:l.bad?"bad":"",textContent:l.text[0].toUpperCase()+l.text.slice(1)}),el("small",{textContent:[l.game,l.device].filter(Boolean).join(" \u00b7 ")})));
+  function tools(){const names=k=>[...new Set(lines.map(l=>l[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b)),ds=names("device"),gs=names("game"),key=JSON.stringify([ds,gs]);if(key===opts||bar.contains(document.activeElement)&&opts)return;opts=key;
+    if(AF.dev&&!ds.includes(AF.dev))AF.dev="";if(AF.game&&!gs.includes(AF.game))AF.game="";
+    bar.replaceChildren(searchBox("fa","Search activity",AF.q,set("q")),pickList("fd","Device",[["","All devices"],...ds.map(d=>[d,d])],AF.dev,set("dev")),pickList("fg","Game",[["","All games"],...gs.map(g=>[g,g])],AF.game,set("game")),pickList("fk","Type",KINDS,AF.kind,set("kind")),pickList("fb","Order",[["new","Newest first"],["old","Oldest first"]],AF.by,set("by")))}
+  function draw(){const f=lines.filter(l=>(!AF.dev||l.device===AF.dev)&&(!AF.game||l.game===AF.game)&&(!AF.kind||kindsOf(l).includes(AF.kind))&&hasWords([l.text,l.game,l.device,dayName(l.time)].filter(Boolean).join(" "),AF.q));if(AF.by==="old")f.reverse();
+    const by=new Map();for(const l of f){const k=day(l);by.has(k)?by.get(k).push(l):by.set(k,[l])}
+    const on=AF.q||AF.dev||AF.game||AF.kind,all=[];let i=0;
+    for(const[k,ls]of by){const bad=ls.filter(l=>kindsOf(l).includes("problem")).length,body=el("div"),d=el("details",{cls:"fold day"},el("summary",{},el("b",{textContent:dayName(ls[0].time)}),el("span",{textContent:(bad?bad+(bad===1?" problem, ":" problems, "):"")+ls.length+(ls.length===1?" event":" events")})),body);
+      const fill=()=>{if(d.open&&!body.firstChild)body.append(...ls.map(rowOf))};d.open=k in dayOpen?dayOpen[k]:i===0||!!on&&f.length<=40;fill();d.ontoggle=()=>{if(d.isConnected)dayOpen[k]=d.open;fill();label()};all.push(d);i++}
+    const every=el("button",{cls:"link text",on:()=>{const o=all.some(d=>!d.open);for(const d of all)d.open=o}}),label=()=>{every.textContent=all.some(d=>!d.open)?"Open all days":"Close all days"};label();
+    sum.replaceChildren(el("span",{cls:"dim small",style:"flex:1",role:"status",textContent:on?f.length+" of "+lines.length+" events":lines.length+(lines.length===1?" event":" events")}),...(on?[el("button",{cls:"link text",textContent:"Clear filters",on:()=>{AF={...AF,q:"",dev:"",game:"",kind:""};dayOpen={};opts="";tools();draw()}})]:[]),...(all.length>1?[every]:[]));
+    list.replaceChildren(...(all.length?all:[el("p",{cls:"dim",textContent:lines.length?"Nothing matches these filters.":"Nothing yet. Uploads, downloads and choices from every device show here."})]))}
+  box.check=async log=>{const t=JSON.stringify((log||[])[0]||0);if(t===top)return;top=t;try{lines=await load();err.textContent=""}catch(e){err.textContent=e.message;top=null;return}tools();draw()};return box}
+// modText says how a game's mods are doing on one device.
+function modText(m){const n=m.from||"another device",p=m.percent?", "+m.percent+"%":"";switch(m.status){
+  case"ok":return["ok","Mods are up to date"];
+  case"checking":return["hot","Checking mods"+p];
+  case"sending":return["hot","Uploading mods"+p];
+  case"getting":return["hot","Downloading mods"+p];
+  case"settling":return["hot","Mods changed, uploading soon"];
+  case"up":return["hot","Mods changed here, not uploaded yet"];
+  case"down":return["hot","Newer mods on "+n];
+  case"behind":return["warn","Newer mods are waiting. Close the game to get them."];
+  case"playing":return["","Mods wait until you close the game"];
+  case"empty":return["","No mods in the folder yet"];
+  case"offline":return["warn","Mods aren't syncing right now"];
+  case"conflict":return["warn","Which mods do you want to keep?"];
+  case"gone":return["warn","The mods are gone from this device"];
+  case"missing":return["warn","The mods folder isn't there. Connect its drive, or choose it again in Options."];
+  case"error":return["bad","Mods: "+(m.detail||"something went wrong")];
+  default:return["","Mods"]}}
+function dur(s){const m=Math.round(s/60);return m<60?m+"m":Math.floor(m/60)+"h"+(m%60?" "+m%60+"m":"")}
+// playView draws play time and a day-by-day timeline. Each row is a day; opening one lists it in words.
+function playView(t,restore,fix){
+  const mk=(n,c,...k)=>{const e=document.createElement(n);if(c)e.className=c;e.append(...k.filter(x=>x!=null&&x!==false));return e};
+  const day=x=>{const d=new Date(x*1e3);return new Date(d.getFullYear(),d.getMonth(),d.getDate())},next=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+  const apart=(a,b)=>Math.round((a-b)/864e5),today=day(Date.now()/1e3),hm=x=>new Date(x*1e3).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  const name=(d,long)=>{const k=apart(today,d);return k===0?"Today":k===1?"Yesterday":d.toLocaleDateString([],long?{month:"long",day:"numeric",year:"numeric"}:{month:"short",day:"numeric"})};
+  const days=new Map(),at=d=>{const k=+d;if(!days.has(k))days.set(k,{d,segs:[],marks:[],gone:[],sec:0});return days.get(k)};
+  let all=0,week=0,long=0;const per=t.devices.map(()=>0),part=[0,0,0,0],now=Date.now()/1e3;
+  const real=t.sessions.filter(s=>s.e-s.s>=60);for(const s of t.sessions)if(s.e-s.s<60)at(day(s.s)).gone.push(s);
+  for(const s of real){const len=s.e-s.s;all+=len;per[s.d]+=len;long=Math.max(long,len);if(s.e>now-6048e2)week+=s.e-Math.max(s.s,now-6048e2);
+    for(let a=s.s;a<s.e;){const d=day(a),n=next(d),b=Math.min(s.e,n/1e3),r=at(d);r.segs.push({d:s.d,a,b,s});r.sec+=b-a;a=b}
+    for(let a=s.s;a<s.e;a+=600){const h=new Date(a*1e3).getHours();part[h>=5&&h<12?0:h>=12&&h<17?1:h>=17&&h<22?2:3]+=Math.min(600,s.e-a)}}
+  for(const m of t.marks)at(day(m.t)).marks.push(m);
+  // Correct a session: how long was really played, not playing at all, or back to what was measured.
+  function fixer(s,line){const b=mk("button","","Fix");b.onclick=()=>{if(line.nextSibling&&line.nextSibling.className==="fixbox"){line.nextSibling.remove();return}
+    const err=mk("p","err"),i=mk("input");i.type="number";i.min=1;i.max=1440;i.value=Math.max(1,Math.round((s.e-s.s||s.was)/60));i.inputMode="numeric";i.setAttribute("aria-label","Minutes really played");
+    const go=(t,len)=>{const x=mk("button","",t);x.onclick=async()=>{const n=len();if(!(n>=-1)){err.textContent="Type the minutes you played.";return}x.disabled=true;err.textContent="";try{i.blur();await fix(s,n)}catch(e){err.textContent=e.message;x.disabled=false}};return x};
+    line.after(mk("div","fixbox",mk("div","",i,mk("span","","minutes played"),go("Save",()=>i.value===""?NaN:Math.round(+i.value*60)||NaN)),mk("div","",s.e>s.s&&go("I wasn't playing",()=>0),s.fixed&&go("Undo, use "+dur(s.was),()=>-1)),err))};return b}
+  const rows=[...days.values()].sort((a,b)=>b.d-a.d),out=[],n=real.length;
+  if(n){const pl=rows.filter(r=>r.sec>0).map(r=>r.d).reverse();let best=0,run=0,prev=null;for(const d of pl){run=prev&&apart(d,prev)===1?run+1:1;best=Math.max(best,run);prev=d}
+    const cur=apart(today,prev)<=1?run:0,top=part.indexOf(Math.max(...part)),ds=x=>x+(x===1?" day":" days"),busy=rows.reduce((a,r)=>r.sec>a.sec?r:a);
+    const tile=(k,v,s)=>mk("div","",mk("dt","",k),mk("dd","",v,s&&mk("small","",s)));
+    out.push(mk("dl","tiles",tile("Time played",dur(all),"Since "+name(day(real[n-1].s))),tile("Last 7 days",dur(week)),tile("Longest session",dur(long)),tile("Sessions",String(n),"About "+dur(all/n)+" each"),
+      tile("Streak",ds(cur),"Best: "+ds(best)),tile("Biggest day",dur(busy.sec),name(busy.d)),tile("Mostly played",["Mornings","Afternoons","Evenings","Late nights"][top],Math.round(part[top]/all*100)+"% of the time"),tile("Versions saved",String(t.marks.length),t.count+" kept, "+size(t.stored))));
+    const g=mk("div","on"),max=Math.max(...per);t.devices.forEach((d,i)=>{const b=mk("i");b.style.cssText="width:"+Math.max(1,per[i]/max*100)+"%;background:"+HUES[i%8];g.append(mk("span","",d),mk("div","",b),mk("span","small",dur(per[i])))});
+    out.push(mk("h3","part-h","Time on each device"),g)}
+  else out.push(mk("p","dim","Play time shows here after your next session. Your saves are on the timeline already."));
+  out.push(mk("h3","part-h","Timeline"));
+  const key=mk("div","key");t.devices.forEach((d,i)=>{const b=mk("i");b.style.background=HUES[i%8];key.append(mk("span","",b,d))});
+  if(t.marks.length)key.append(mk("span","",mk("i","sv"),"Save"));if(t.marks.some(m=>m.pinned))key.append(mk("span","",mk("i","sv pin"),"Snapshot"));
+  const hrs=mk("div","hrs");[0,6,12,18,24].forEach(h=>{const s=mk("span","",new Date(2020,0,1,h).toLocaleTimeString([],{hour:"numeric"}));s.style.left=h/24*100+"%";hrs.append(s)});
+  const list=mk("div");let shown=0,prev=null;
+  const more=mk("button","wide","Show earlier days"),grow=()=>{const end=Math.min(rows.length,shown+14);for(;shown<end;shown++){const r=rows[shown],a=+r.d/1e3,w=+next(r.d)/1e3-a,pos=x=>(x-a)/w*100;
+      if(prev&&apart(prev,r.d)>1){const q=apart(prev,r.d)-1;list.append(mk("div","gap",q===1?"1 quiet day":q+" quiet days"))}prev=r.d;
+      const lane=mk("div","lane");for(const s of r.segs){const b=mk("b");b.style.cssText="left:"+pos(s.a)+"%;width:"+(pos(s.b)-pos(s.a))+"%;background:"+HUES[s.d%8];b.title=t.devices[s.d]+", "+hm(s.a)+" to "+hm(s.b);lane.append(b)}
+      for(const m of r.marks){const b=mk("i","sv"+(m.pinned?" pin":""));b.style.left=pos(m.t)+"%";b.title=(m.name||m.label||"Save")+", "+hm(m.t);lane.append(b)}
+      const row=mk("button","tl",mk("span","",name(r.d)),lane,mk("span","tot",r.sec?dur(r.sec):""));row.setAttribute("aria-expanded","false");
+      row.setAttribute("aria-label",name(r.d,1)+": "+(r.sec?dur(r.sec)+" played, ":"")+r.marks.length+(r.marks.length===1?" save":" saves"));
+      let box=null;row.onclick=()=>{if(box){box.remove();box=null;row.setAttribute("aria-expanded","false");return}row.setAttribute("aria-expanded","true");box=mk("div","more");
+        const what={save:"",kept:"kept after a choice",restored:"went back to this",some:"some files brought back"};
+        const items=[...r.segs.map(s=>{const c=mk("i");c.style.background=HUES[s.d%8];const len=mk("span","tot",dur(s.b-s.a)),line=mk("div","",c,mk("span","",hm(s.a)+" to "+hm(s.b)+" on "+t.devices[s.d]+(s.s.fixed?" · corrected":"")),len);line.append(fixer(s.s,line));return{t:s.a,e:line}}),
+          ...r.gone.map(s=>{const line=mk("div","dim",mk("i"),mk("span","",hm(s.s)+" on "+t.devices[s.d]+" · removed, was "+dur(s.was)));line.append(fixer(s,line));return{t:s.s,e:line}}),
+          ...r.marks.map(m=>({t:m.t,e:mk("div","",mk("i","sv"+(m.pinned?" pin":"")),mk("span","",[hm(m.t),m.name||m.label||"Save",m.device,what[m.kind]].filter(Boolean).join(" · ")),m.now?mk("em","small","Latest"):m.have?restore(m):mk("em","small dim","Cleaned up"))}))];
+        items.sort((x,y)=>y.t-x.t).forEach(x=>box.append(x.e));row.after(box)};list.append(row)}
+    more.hidden=shown>=rows.length;added.hidden=!more.hidden};
+  const added=mk("div","gap",t.added?"Added "+name(day(t.added),1):"");more.onclick=grow;grow();
+  out.push(key,rows.length?mk("div","tl",mk("span"),hrs,mk("span")):mk("p","dim","Nothing yet."),list,more,added);return out}
+</script>

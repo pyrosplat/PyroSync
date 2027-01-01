@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" data-theme="auto"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PyroSync</title>
+<style>
+/*themes*/
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Roboto,system-ui,sans-serif;display:flex;flex-direction:column}
+main{flex:1;overflow-y:auto;padding:18px 16px 28px;overscroll-behavior:contain}
+h1{font-size:26px;font-weight:600;margin:0 0 2px}h2{font-size:19px;font-weight:600;margin:0}h3{font-size:16px;font-weight:600;margin:26px 0 8px}
+p{margin:0}.dim{color:var(--dim)}.small{font-size:14px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.hot{color:var(--hot)}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:16px}.head>div{flex:1;min-width:0}
+button,input{font:inherit;color:inherit}
+button{background:var(--in);border:0;border-radius:12px;min-height:48px;padding:10px 18px}
+button:active{background:var(--press)}button:disabled{opacity:.5}
+button.main{background:var(--hot);color:var(--onhot);font-weight:600}button.main:active{background:var(--hotpress)}
+button.text{background:none;color:var(--dim);padding:10px 12px}
+button.wide{width:100%}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:12px;display:block;width:100%;text-align:left}
+.dev{display:flex;gap:12px;align-items:flex-start;padding:9px 0}
+.dot{flex:0 0 12px;height:12px;border-radius:50%;margin-top:6px;border:2px solid var(--edge)}
+.dot.ok{background:var(--ok);border-color:var(--ok)}.dot.warn{background:var(--warn);border-color:var(--warn)}.dot.hot{background:var(--hot);border-color:var(--hot)}.dot.bad{background:var(--bad);border-color:var(--bad)}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.side{background:var(--in);border-radius:12px;padding:14px;margin-top:10px}.side button{margin-top:10px;background:var(--press)}.side button.main{background:var(--hot)}
+.ver{padding:14px 0;border-top:1px solid var(--line)}.ver .acts{display:flex;gap:8px;margin-top:8px}
+.log{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.log time{flex:0 0 74px;color:var(--dim);font-size:14px;padding-top:1px}
+nav{display:flex;background:var(--nav);border-top:1px solid var(--line)}
+nav[hidden]{display:none}
+nav button{flex:1;background:none;border-radius:0;min-height:60px;color:var(--dim);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;padding:6px;position:relative}
+nav button[aria-current=page]{color:var(--hot);font-weight:600}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav i{position:absolute;top:8px;left:calc(50% + 10px);width:10px;height:10px;border-radius:50%;background:var(--warn)}
+label{display:block;font-weight:600;margin:18px 0 6px}
+input[type=text]{width:100%;background:var(--field);border:1px solid var(--edge);border-radius:12px;padding:12px 14px;min-height:50px}
+label.check{display:flex;gap:14px;font-weight:400;padding:10px 0;margin:0}label.check input{flex:0 0 24px;width:24px;height:24px;accent-color:var(--hot);margin:0}
+.err{color:var(--bad);margin-top:10px}.err:empty{display:none}
+.note{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px}
+.gm{display:flex;gap:16px}.gm>div:last-child{flex:1;min-width:0}
+.cv{flex:0 0 76px;width:76px;height:114px;border-radius:8px;overflow:hidden;background:var(--in)}.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.big{margin-bottom:6px}.big .cv{flex-basis:112px;width:112px;height:168px}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;margin:20px 0 6px}.seg button{flex:1;background:none;min-height:44px;color:var(--dim)}.seg button[aria-pressed=true]{background:var(--press);color:var(--text);font-weight:600}
+input[type=number],input[type=password]{width:100%;background:var(--field);border:1px solid var(--edge);border-radius:12px;padding:12px 14px;min-height:50px}
+input[type=search],.tools select{border-radius:12px;min-height:50px}.addrow input{border-radius:12px}.files{border-radius:12px;max-height:none}.files label{min-height:50px}
+.two{display:flex;gap:12px}.two>div{flex:1}summary{color:var(--dim);padding:12px 0;min-height:48px}
+</style></head><body>
+<!--play-->
+<div id="busy" class="busybar" hidden><i></i></div>
+<main id="m" tabindex="-1"></main>
+<nav id="nav" hidden></nav>
+<script>
+"use strict";
+const A=window.App||{key:()=>"",server:()=>"",nets:()=>"",lookup:h=>h,getAlerts:()=>'{"conflict":true,"save":false}',setAlerts(){},restart(){},widget(){},install(){return""},dark:()=>matchMedia("(prefers-color-scheme:dark)").matches,bars(){},dns:()=>""};
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==="on")e.onclick=v;else if(a==="cls")e.className=v;else e[a]=v}e.append(...k.filter(x=>x!=null&&x!==false&&x!==""));return e};
+const $=s=>document.querySelector(s),m=$("#m");
+let S=null,tab="saves",open_=null,hist=null,line=null,view="history",busy=false,drawn="",fails=0,setup=false,sent="";
+async function api(n,q={}){let r;try{r=await fetch("/api/"+n,{method:"POST",headers:{"X-PyroSync":A.key()},body:JSON.stringify(q)})}catch{throw Error("The app lost its connection. Try again.")}
+  const j=await r.json().catch(()=>({error:"Something went wrong."}));if(!r.ok)throw Error(j.error);return j}
+async function act(b,err,fn){if(busy)return;busy=true;b.disabled=true;err.textContent="";try{await fn()}catch(e){err.textContent=e.message}finally{busy=false;b.disabled=false}}
+async function upload(file){let r;try{r=await fetch("/api/upload",{method:"POST",headers:{"X-PyroSync":A.key()},body:file})}catch{throw Error("The upload was cut off. Try again.")}const j=await r.json().catch(()=>({error:"Something went wrong."}));if(!r.ok)throw Error(j.error);return j.version}
+let themed="";function theme(){const t=S.theme==="auto"?(A.dark()?"ember":"daylight"):S.theme;if(t===themed)return;themed=t;document.documentElement.dataset.theme=t;const c=getComputedStyle(document.documentElement),v=k=>c.getPropertyValue(k).trim();A.bars(v("--bg"),v("--nav"),t==="daylight")}
+const size=b=>b>=1e9?(b/1e9).toFixed(1)+" GB":b>1e6?(b/1e6).toFixed(1)+" MB":Math.max(1,Math.round(b/1e3))+" KB";
+const clock=d=>d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+function when(t){if(!t)return"never";const s=Date.now()/1e3-t;if(s<60)return"just now";if(s<3600)return Math.floor(s/60)+" min ago";
+  const d=new Date(t*1e3),n=new Date(),k=days(d,n);return k===0?"today "+clock(d):k===1?"yesterday "+clock(d):d.toLocaleDateString([],{month:"short",day:"numeric"})+", "+clock(d)}
+const days=(d,n)=>{const f=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate());return Math.round((f(n)-f(d))/864e5)};
+const on=d=>S.at-d.seen<1020;
+function devLine(g,d){const o=S.devices.find(x=>x.name===d.device),live=o&&on(o);let c="",t;
+  if(d.status==="held"){c="warn";t="Holding back a save"}else
+  if(d.status==="conflict"){c="warn";t=d.detail==="gone"?"Its saves are gone. Open PyroSync there to fix it.":"Needs your choice"}
+  else if(d.status==="error"){c="bad";t=d.detail||"Not syncing"}
+  else if(d.running&&d.idle&&live)t="Open, but nobody is playing";
+  else if(d.running&&live){c=d.status==="behind"?"warn":"hot";t=d.status==="behind"?"Playing an older save":"Playing now"}
+  else if(d.latest&&d.status==="ok"){c="ok";t="Has the latest"}
+  else if(d.status==="settling"||d.status==="up"){c="hot";t="Has a new save to upload"}
+  else t="Gets the latest when it's next on";
+  return el("div",{cls:"dev"},el("span",{cls:"dot "+c}),el("div",{cls:"grow"},el("b",{textContent:d.device}),el("div",{cls:"small dim",textContent:t+(live?"":o?" · off since "+when(o.seen):"")})))}
+// Needs a second tap, because it changes every device.
+function sure(label,ask,err,fn,cls=""){const b=el("button",{textContent:label,cls});let t;b.onclick=()=>{if(b.dataset.s!=="1"){b.dataset.s="1";b.textContent=ask;b.className="main "+cls;t=setTimeout(()=>{if(b.isConnected&&!b.disabled){b.dataset.s="";b.textContent=label;b.className=cls;if(!["diff","options"].includes(view)||tab!=="saves")force()}},5000);return}clearTimeout(t);act(b,err,fn)};return b}
+function conflict(g){const err=el("p",{cls:"err"});return el("section",{cls:"card"},el("h2",{textContent:g.name}),el("p",{cls:"warn",textContent:"Which saves do you want to keep?"}),
+  el("p",{cls:"small dim",style:"margin-top:6px",textContent:"The others stay in History."}),
+  ...g.choices.map(c=>el("div",{cls:"side"},el("b",{textContent:c.device}),el("div",{textContent:"Saved "+when(c.saved)}),el("div",{cls:"small dim",textContent:[c.label,size(c.size)].filter(Boolean).join(" · ")}),
+    sure("Keep these","Use on all devices?",err,async()=>{S=await api("resolve",{game:g.id,choice:c.id});hist=null;force()},"wide"))),err)}
+const sentHeld={};
+function heldNotes(g){return g.devices.filter(d=>d.status==="held").map(d=>{const err=el("p",{cls:"err"}),k=g.id+d.id+d.detail;if(sentHeld[k])return el("div",{cls:"note",style:"margin-top:14px"},el("b",{textContent:"Sent to "+d.device}),el("p",{cls:"small dim",textContent:"It does this as soon as it can. If the game is open there, it waits until you close it."}));
+  const say=(t,q,keep)=>sure(t,q,err,async()=>{await api("held",{game:g.id,device:d.id,keep:String(keep)});sentHeld[k]=true;S=await api("state");force()},"wide");
+  const a=say("Put last good save back","Undo it on "+d.device+"?",false),b=say("It's fine, upload it","Use on all devices?",true);a.style.marginTop="12px";b.style.marginTop="8px";
+  return el("div",{cls:"note",style:"margin-top:14px"},el("b",{cls:"warn",textContent:"Is this save all right?"}),el("p",{textContent:d.detail}),el("p",{cls:"small dim",textContent:d.device+" didn't upload it. If you didn't expect that, put the last good one back."}),a,b,err)})}
+function summary(g){if(S.hubError)return["dim","Last known, not live"];if(g.status==="error")return["bad",g.detail];if(g.status==="arriving")return["hot","A newer save is arriving"];if(g.status==="empty")return["dim","No saves yet"];
+  const p=g.devices.filter(d=>d.running&&!d.idle&&S.devices.some(x=>x.name===d.device&&on(x)));if(p.length)return["hot","Playing on "+p.map(d=>d.device).join(" and ")];
+  if(g.devices.some(d=>d.status==="held"))return["warn","Is the new save all right?"];
+  if(g.devices.some(d=>d.status==="error"))return["bad","A device isn't syncing"];if(g.devices.some(d=>d.status==="conflict"))return["warn","Waiting for a device to catch up"];
+  if(g.devices.some(d=>d.status==="settling"&&S.devices.some(x=>x.name===d.device&&on(x))))return["hot","A new save is uploading"];
+  const n=g.devices.filter(d=>!d.latest).length;return n?["dim",n===1?"1 device still needs the latest":n+" devices still need the latest"]:["ok","All devices are up to date"]}
+const arts={};
+function cover(g){const b=el("div",{cls:"cv"}),c=arts[g.id];if(!g.art)return null;if(c&&c.v===g.art&&c.data)b.append(el("img",{src:c.data,alt:""}));
+  if(!c||c.v!==g.art){arts[g.id]={v:g.art};api("art",{game:g.id}).then(d=>{arts[g.id].data=d;force()}).catch(()=>{delete arts[g.id]})}return b}
+const total=g=>g.played.total>0&&el("p",{cls:"small dim",textContent:dur(g.played.total)+" played"+(g.played.week>0?", "+dur(g.played.week)+" in 7 days":"")});
+function syncBar(){const r=S.request,err=el("p",{cls:"err"}),live=S.devices.filter(on),b=el("button",{textContent:"Sync now"});b.onclick=()=>act(b,err,async()=>{await api("syncall");S=await api("state");force()});
+  const recent=r&&r.id&&S.at-r.time<180,n=recent?el("div",{cls:"note",role:"status"},el("b",{},live.every(d=>d.synced===r.id)?"Synced":spin(),live.every(d=>d.synced===r.id)?"":"Syncing…"),
+    ...S.devices.map(d=>el("div",{cls:"small dim",textContent:d.name+": "+(d.synced===r.id?"done":!on(d)?"off, syncs when it's next on":d.version?"working on it":"needs PyroSync 1.3")}))):null;
+  return[el("div",{cls:"head"},el("div",{},el("h1",{textContent:"Saves"})),b),el("p",{cls:"small dim",id:"workNote",role:"status",hidden:true,style:"margin:-8px 0 14px"}),err,n].filter(Boolean)}
+function updates(){const out=[],err=el("p",{cls:"err"});if(S.mine){const b=el("button",{cls:"main",textContent:"Update this app",style:"margin-top:10px"});b.onclick=()=>act(b,err,async()=>{const f=await api("apk"),m=A.install(f.file);if(m)throw Error(m)});out.push(el("div",{cls:"note"},el("b",{textContent:"PyroSync "+S.update+" is ready for this phone"}),el("div",{},b),err))}
+  const old=S.devices.filter(d=>S.update&&d.version&&less(d.version,S.update));if(old.length){const e2=el("p",{cls:"err"}),b=el("button",{textContent:"Update devices now",style:"margin-top:10px"});b.onclick=()=>act(b,e2,async()=>{await api("syncall",{update:"true"});S=await api("state");force()});
+    out.push(el("div",{cls:"note"},el("b",{textContent:"PyroSync "+S.update+" is ready for your devices"}),el("div",{cls:"small dim",textContent:old.map(d=>d.name).join(", ")+(S.shared.noAuto?"":". They update by themselves once no game is open.")}),b,e2))}return out}
+const less=(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return(x[i]||0)<(y[i]||0);return false};
+let Q="",F="",refill=null;
+const playing=g=>g.devices.some(d=>d.running&&!d.idle&&S.devices.some(x=>x.name===d.device&&on(x)));
+const needs=g=>g.status==="conflict"||g.status==="error"||g.devices.some(d=>["conflict","error","behind","held"].includes(d.status));
+function saves(){const all=S.games.filter(g=>g.count||g.devices.length||g.status==="conflict"),out=[...syncBar(),...updates()],box=el("div");
+  if(all.length>1){const redo=()=>refill&&refill();out.push(el("div",{cls:"tools"},searchBox("gq","Search games",Q,v=>{Q=v;redo()}),pickList("gf","Show",[["","All games"],["needs","Needs attention"],["play","Playing now"],["late","Not up to date"]],F,v=>{F=v;redo()}),pickList("gs","Order",SORTS,S.sort||"saved",v=>{S.sort=v;redo();api("sort",{by:v}).catch(()=>{})})))}else Q=F="";
+  refill=()=>box.replaceChildren(...gameCards());refill();out.push(box);return out}
+function gameCards(){const all=S.games.filter(g=>g.count||g.devices.length||g.status==="conflict"),list=orderGames(all.filter(g=>(!F||(F==="needs"?needs(g):F==="play"?playing(g):g.devices.some(d=>!d.latest)))&&hasWords([g.name,g.latest&&g.latest.label,...g.choices.map(c=>c.label),...g.devices.map(d=>d.device)].filter(Boolean).join(" "),Q)),S.sort||"saved",g=>g.latest?g.latest.saved:0);
+  const c=list.filter(g=>g.status==="conflict"),r=list.filter(g=>g.status!=="conflict"),out=[];
+  if(all.length&&!list.length)return[el("div",{cls:"note"},el("p",{textContent:"No games match."}),el("button",{style:"margin-top:10px",textContent:"Show all games",on:()=>{Q=F="";force()}}))];
+  c.forEach(g=>out.push(conflict(g)));
+  r.forEach(g=>{const[k,t]=summary(g),x=el("div",{},el("h2",{},g.name,g.latest&&el("span",{cls:"sz",textContent:size(g.latest.size)})),el("p",{cls:k,textContent:t}));
+    if(g.latest)x.append(el("p",{style:"margin-top:12px",textContent:g.latest.label||"Latest save"}),el("p",{cls:"small dim",textContent:"Saved "+when(g.latest.saved)+" on "+g.latest.device}));const q=total(g);if(q)x.append(q);
+    out.push(el("button",{cls:"card",on:()=>go(g.id)},el("div",{cls:"gm"},cover(g),x)))});
+  if(c.length)c.forEach(g=>out.push(el("button",{cls:"wide",style:"margin-bottom:12px",textContent:g.name+" history",on:()=>go(g.id)})));
+  if(!c.length&&!r.length)out.push(el("div",{cls:"note",textContent:"No games yet. Set them up in PyroSync on one of your PCs and they'll show here."}));return out}
+async function go(id){open_=id;hist=null;line=null;view="history";resetVersions();force();m.scrollTop=0;load()}
+async function load(){const id=open_;try{const[h,t]=await Promise.all([api("history",{game:id}),api("timeline",{game:id})]);if(open_===id){hist=h.filter(x=>!x.backup);line=t;force()}}catch(e){if(open_===id){hist=[];hist.err=e.message;force()}}}
+function coverPage(g){const err=el("p",{cls:"err"}),grid=el("div",{cls:"arts"}),q=el("input",{type:"text",id:"aq",value:g.name}),key=el("input",{type:"text",id:"ak",autocomplete:"off",autocapitalize:"none",placeholder:S.hasGridKey?"Saved":""}),file=el("input",{type:"file",accept:"image/*",hidden:true});
+  const use=async from=>{await api("setart",{game:g.id,from});delete arts[g.id];S=await api("state");view="history";force();m.scrollTop=0;load()};
+  const go=el("button",{cls:"main",textContent:"Search"});go.onclick=()=>act(go,err,async()=>{q.blur();key.blur();grid.replaceChildren(el("p",{cls:"dim",textContent:"Looking on Steam…"}));let h;try{h=await api("artsearch",{term:q.value,key:key.value,dns:A.dns()})}catch(e){grid.replaceChildren();throw e}
+    grid.replaceChildren(...(h.length?h.map(x=>{const b=el("button",{},el("img",{src:x.data,alt:""}),el("span",{textContent:x.name}));b.onclick=()=>act(b,err,()=>use(x.url));return b}):[el("p",{cls:"dim",textContent:"Nothing found. Try another name, or use a picture from your phone."})]))});
+  const pick=el("button",{cls:"wide",textContent:"Choose from this phone",on:()=>file.click()});file.onchange=()=>{const f=file.files[0];file.value="";if(f)act(pick,err,async()=>use(await smaller(f)))};
+  const rm=el("button",{cls:"text wide",textContent:"Remove cover"});rm.onclick=()=>act(rm,err,()=>use(""));
+  return[el("div",{cls:"head"},el("div",{},el("h1",{textContent:"Cover"}),el("p",{cls:"dim",textContent:g.name})),el("button",{textContent:"Back",on:()=>goBack()})),pick,file,g.art?rm:null,el("h3",{textContent:"Search online"}),el("div",{cls:"two"},q,go),err,grid,
+    el("details",{},el("summary",{textContent:"Search SteamGridDB too"}),el("p",{cls:"small dim",style:"margin-bottom:8px",textContent:"It has covers for games that aren't on Steam. Paste a free API key from your steamgriddb.com preferences, then search again."}),key)].filter(Boolean)}
+function optionsPage(g){const err=el("p",{cls:"err"}),lo=leaveOut({game:g.id,start:g.leave||[]}),pr=el("input",{type:"text",id:"op",value:(g.procs||[]).join(", "),autocapitalize:"none"}),ck=el("input",{type:"checkbox",checked:!g.unchecked}),ok=el("button",{cls:"main wide",style:"margin-top:18px;position:sticky;bottom:12px",textContent:"Save changes"});
+  ok.onclick=()=>act(ok,err,async()=>{await api("game",{game:g.id,leave:lo.value(),procs:pr.value,check:String(ck.checked)});S=await api("state");view="history";force();m.scrollTop=0});
+  const box=el("div",{},g.builtin?null:fold("Game program",(g.procs||[]).join(", ")||"Not set",pr,el("p",{cls:"small dim",style:"margin-top:8px",textContent:"So saves are never replaced while you play. Separate several with commas."})),
+    fold("Files to leave out",leftOut(g.leave),lo.node),
+    fold("Damaged save check",g.unchecked?"Off":"On",el("label",{cls:"check"},ck,el("span",{},"Ask before uploading one",el("div",{cls:"small dim",textContent:"Blank files, many files gone, or less than half the size."})))));
+  const del=deletePart(g,(a,b,c,d)=>sure(a,b,c,d,"wide"),async()=>{open_=null;view="history";S=await api("state");force();m.scrollTop=0});if(del)box.append(del);
+  saveRow(box,ok,()=>JSON.stringify([lo.list(),lo.typing(),pr.value,ck.checked]));
+  return[el("div",{cls:"head"},el("div",{},el("h1",{textContent:"Options"}),el("p",{cls:"dim",textContent:g.name+", on all devices"})),el("button",{textContent:"Back",on:()=>goBack()})),box,err,ok]}
+let diffOf=null;
+function diffPage(g){return[el("div",{cls:"head"},el("div",{},el("h1",{textContent:"Files"}),el("p",{cls:"dim",textContent:g.name+", saved "+when(diffOf.saved)+" on "+diffOf.device})),el("button",{textContent:"Back",on:()=>goBack()})),
+  ...diffView({game:g.id,x:diffOf,all:hist||[],ask:(a,b,c,d)=>sure(a,b,c,d,"wide"),done:async()=>{S=await api("state");view="history";force();m.scrollTop=0;load()}})]}
+function detail(){const g=S.games.find(x=>x.id===open_);if(!g){open_=null;return saves()}if(view==="cover")return coverPage(g);if(view==="options")return optionsPage(g);if(view==="diff"&&diffOf)return diffPage(g);const err=el("p",{cls:"err"}),[k,t]=summary(g);
+  const out=[el("div",{cls:"head"},el("div",{},el("h1",{textContent:g.name}),g.status!=="conflict"&&el("p",{cls:k,textContent:t})),el("button",{textContent:"Back",on:()=>goBack()}))];
+  const cv=cover(g);out.push(el("div",{cls:"gm big"},cv,el("div",{},g.latest&&el("p",{textContent:g.latest.label||"Latest save"}),g.latest&&el("p",{cls:"small dim",textContent:"Saved "+when(g.latest.saved)+" on "+g.latest.device}),total(g),el("div",{style:"display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"},el("button",{textContent:g.art?"Change cover":"Add cover",on:()=>{view="cover";force();m.scrollTop=0}}),el("button",{textContent:"Options",on:()=>{view="options";force();m.scrollTop=0}})))));
+  if(g.status==="conflict")out.push(conflict(g));out.push(...heldNotes(g));
+  if(g.devices.length)out.push(el("h3",{textContent:"Devices"}),el("div",{},...g.devices.map(d=>devLine(g,d))));
+  if(g.mods)out.push(el("h3",{textContent:"Mods"}),el("p",{cls:"small dim",style:"margin-bottom:6px",textContent:g.mods.made?size(g.mods.size)+", changed "+when(g.mods.made)+" on "+g.mods.from:"Nothing uploaded yet."}),el("div",{},...g.mods.devices.map(d=>{const[c,t]=d.status==="ok"?d.latest?["ok","Has the latest"]:["","Gets them when it's next on"]:["conflict","gone"].includes(d.status)?["warn","Choose on "+d.device+" which mods to keep"]:modText(d);return el("div",{cls:"dev"},el("div",{},el("b",{textContent:d.device}),el("div",{cls:"small "+(c||"dim"),textContent:t})))})));
+  const nm=el("input",{type:"text",id:"nm",maxLength:60,placeholder:"Before the big heist"}),sb=el("button",{textContent:"Save"});sb.onclick=()=>act(sb,err,async()=>{await api("snapshot",{game:g.id,name:nm.value});nm.blur();await load()});
+  if(g.status==="ok")out.push(el("details",{},el("summary",{textContent:"Save a snapshot"}),el("p",{cls:"small dim",style:"margin-bottom:8px",textContent:"Keeps the latest save until you unpin it."}),el("div",{cls:"two"},nm,sb)));
+  const seg=(k,t)=>{const b=el("button",{textContent:t,on:()=>{view=k;force()}});b.setAttribute("aria-pressed",String(view===k));return b};
+  out.push(el("div",{cls:"seg"},seg("history","History"),seg("play","Timeline")),err);
+  if(view==="play"){out.push(...(line?playView(line,x=>sure("Go back to this","Use on all devices?",err,async()=>{S=await api("restore",{game:g.id,version:x.id});await load();m.scrollTop=0}),async(s,n)=>{await api("fix",{device:s.id,game:g.id,start:String(s.s),length:String(n)});S=await api("state");await load()}):[el("p",{cls:"dim",textContent:"Loading…"})]));return out}
+  if(!hist)out.push(el("p",{cls:"dim",textContent:"Loading…"}));else if(hist.err)out.push(el("p",{cls:"bad",textContent:hist.err}));
+  else if(!hist.length)out.push(el("p",{cls:"dim",textContent:"Nothing uploaded yet."}));
+  else{const box=el("div"),fill=()=>{const f=findVersions(hist);box.replaceChildren(...(f.length?f.map(row):[el("p",{cls:"dim",textContent:"No versions match."})]))};if(hist.length>4){const t=versionTools(hist,fill);t.style.marginTop="14px";out.push(t)}
+    const row=x=>{const why={kept:"kept after a choice",aside:"not picked",restored:"went back to this",waiting:"from a conflict",some:"some files brought back"}[x.reason];
+    const pin=el("button",{cls:"text",textContent:x.pinned?"Unpin":"Pin"});pin.onclick=()=>act(pin,err,async()=>{await api("pin",{game:g.id,version:x.id,on:String(!x.pinned)});x.pinned=!x.pinned;force()});
+    return el("div",{cls:"ver"},el("div",{},el("b",{textContent:x.name||x.label||"Saved "+when(x.saved)}),x.current&&el("span",{cls:"ok small",textContent:"  Latest"}),x.pinned&&el("span",{cls:"hot small",textContent:"  Pinned"})),
+      el("div",{cls:"small dim",textContent:[x.name&&x.label,(x.name||x.label)&&"Saved "+when(x.saved),x.device,size(x.size),why].filter(Boolean).join(" · ")}),
+      el("div",{cls:"acts"},!x.current&&sure("Go back to this","Use on all devices?",err,async()=>{S=await api("restore",{game:g.id,version:x.id});await load();m.scrollTop=0}),el("button",{cls:"text",textContent:"Files",on:()=>{diffOf=x;view="diff";force();m.scrollTop=0}}),pin))};fill();
+    out.push(box,el("p",{cls:"small dim",style:"margin-top:14px",textContent:"Pinned versions are never cleaned up."}))}return out}
+let feed=null;
+function activity(){feed=activityView(()=>api("log"));feed.check(S.log);return[el("h1",{textContent:"Activity",style:"margin-bottom:14px"}),feed]}
+function form(first){const err=el("p",{cls:"err"}),note=el("p",{cls:"small dim",style:"margin-top:10px"}),i=el("input",{type:"text",id:"hub",value:S&&S.hub||A.server(),placeholder:"192.168.1.10",autocapitalize:"none",autocomplete:"off",spellcheck:false,inputMode:"url"});
+  const us=el("input",{type:"text",id:"us",value:S&&S.user||"",autocapitalize:"none",autocomplete:"off"}),pw=el("input",{type:"password",id:"pw",autocomplete:"off",placeholder:S&&S.hasPass?"Unchanged":""});
+  const login=el("details",{open:!!(S&&S.user)},el("summary",{textContent:"This share needs a login"}),el("label",{htmlFor:"us",style:"margin-top:0",textContent:"User name"}),us,el("label",{htmlFor:"pw",textContent:"Password"}),pw);
+  const save=el("button",{cls:"main wide",textContent:first?"Connect":"Save",style:"margin-top:14px"});
+  save.onclick=()=>act(save,err,async()=>{let h=i.value.trim();const x=h.match(/^((?:smb:)?[\\/]{2})?([^\\/]+)(.*)$/i);if(x&&!/^\d+(\.\d+){3}$/.test(x[2])){const ip=A.lookup(x[2]);if(ip)h=(x[1]||"")+ip+x[3]}
+    S=await api("setup",{hub:h,device:"Phone",user:us.value,pass:pw.value});setup=false;tab="saves";force()});
+  const find=el("button",{cls:"wide",textContent:"Find my server",style:"margin-top:8px"});
+  find.onclick=()=>act(find,err,async()=>{note.textContent="Looking on this Wi-Fi network…";const f=await api("find",{nets:A.nets()});if(f.length)i.value=f[0];note.textContent=f.length?"Found it on "+f[0].split("/")[2]+".":"Didn't find a pyrosync share. Type your server's IP address."});
+  return[el("label",{htmlFor:"hub",textContent:"Server"}),i,el("p",{cls:"small dim",style:"margin-top:8px",textContent:"Your server's address. PyroSync opens its pyrosync share."}),login,save,find,note,err]}
+function adding(){const err=el("p",{cls:"err"}),n=el("p",{cls:"small dim",role:"status"}),f=el("input",{type:"file",accept:".zip",hidden:true}),b=el("button",{cls:"wide",textContent:"Add update zip",on:()=>f.click()});
+  f.onchange=()=>{const x=f.files[0];f.value="";if(x)act(b,err,async()=>{n.textContent="Checking and uploading…";let v;try{v=await upload(x)}catch(e){n.textContent="";throw e}S=await api("state");force();const d=$("#added");if(d)d.textContent="PyroSync "+v+" is on the server."})};
+  return[el("p",{cls:"small dim",style:"margin-bottom:10px",textContent:"Pick the new PyroSync.zip on this phone. It's checked, then put in the server's updates folder for this app and your PCs."}),b,f,el("p",{cls:"small ok",id:"added"}),n,err]}
+function keeping(sums){const err=el("p",{cls:"err"}),e2=el("p",{cls:"err"}),h=S.shared,k=el("input",{type:"number",id:"kp",min:3,max:500,value:h.keep,inputMode:"numeric"}),d=el("input",{type:"number",id:"dy",min:0,max:365,value:h.days,inputMode:"numeric"}),a=el("input",{type:"checkbox",checked:!h.noAuto});
+  const put=async()=>{await api("shared",{keep:k.value,days:d.value,auto:String(a.checked)});S.shared={keep:+k.value,days:+d.value,noAuto:!a.checked};sums()},b=el("button",{cls:"wide",textContent:"Save",style:"margin-top:12px"});
+  b.onclick=()=>{if((+k.value<S.shared.keep||+d.value<S.shared.days)&&b.dataset.s!=="1"){b.dataset.s="1";b.className="main wide";b.textContent="Delete older versions and save?";return}act(b,err,async()=>{await put();b.dataset.s="";b.className="wide";b.textContent="Saved"})};
+  a.onchange=()=>{k.value=S.shared.keep;d.value=S.shared.days;act(a,e2,put)};
+  return[el("label",{cls:"check"},a,el("span",{},"Update devices automatically",el("div",{cls:"small dim",textContent:"Once no game is open."}))),e2,
+    el("p",{cls:"small dim",textContent:"For every game, on all devices. Snapshots are always kept. Using "+size(S.games.reduce((t,g)=>t+g.stored,0))+" now."}),
+    el("div",{cls:"two"},el("div",{},el("label",{htmlFor:"kp",textContent:"Newest"}),k),el("div",{},el("label",{htmlFor:"dy",textContent:"Daily, in days"}),d)),b,err]}
+function settings(){const a=JSON.parse(A.getAlerts()),chk=(k,t,s)=>{const c=el("input",{type:"checkbox",checked:a[k]});c.onchange=()=>A.setAlerts(k,c.checked);return el("label",{cls:"check"},c,el("span",{},t,el("div",{cls:"small dim",textContent:s})))};
+  const t=()=>S.theme,sums=()=>{ft.now(themeName(t()));fv.now(keepText(S.shared));fu.now(S.update&&(S.mine||S.devices.some(d=>d.version&&less(d.version,S.update)))?S.update+" is ready":S.shared.noAuto?"By hand":"Automatic")};
+  const alerts=()=>{const x=JSON.parse(A.getAlerts());return x.conflict&&x.save?"All":x.conflict?"Problems only":x.save?"New saves only":"Off"},[auto,ae,...keep]=keeping(()=>sums());
+  const fn=kept("Notifications",alerts(),chk("conflict","Conflicts and problems","When you need to pick a save, or a device can't sync."),chk("save","New saves","When any device uploads a newer save."),el("p",{cls:"small dim",style:"margin:6px 0 0 38px",textContent:"Checked about every 15 minutes while the app is closed."}));
+  fn.addEventListener("change",()=>setTimeout(()=>fn.now(alerts())));
+  const ft=kept("Theme","",themePicker(S.theme,async k=>{S.theme=k;theme();sums();await api("theme",{name:k}).catch(()=>{})})),fv=kept("Versions to keep","",...keep),fu=kept("Updates","",...adding(),auto,ae,S.note&&el("p",{cls:"small warn",textContent:S.note}));sums();
+  const live=S.devices.filter(on).length;
+  return[el("h1",{textContent:"Settings"}),...updates(),el("p",{cls:"group",textContent:"This phone"}),fn,kept("Connection",(S.hub||"").replace(/^smb:\/\//,"").split("/")[0]||S.hub,...form(false)),
+    el("p",{cls:"group",textContent:"All devices"}),
+    kept("Devices",S.devices.length?live+" of "+S.devices.length+" on":"None yet",devicePart(S.devices,"",on,sure,async()=>{S=await api("state");force()})),
+    ft,fv,fu,el("p",{cls:"small dim",style:"margin-top:28px",textContent:"PyroSync "+S.version+" · Created by PyroSplat"})]}
+const icons={saves:'<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',activity:'<path d="M4 6h16M4 12h16M4 18h10"/>',settings:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>'};
+function nav(){const n=$("#nav");n.hidden=setup;const c=S&&S.games.some(g=>g.status==="conflict");n.replaceChildren(...Object.keys(icons).map(k=>{const b=el("button",{on:()=>{tab=k;open_=null;openFold="";force();m.scrollTop=0}});if(tab===k)b.setAttribute("aria-current","page");
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[k]+"</svg>";b.append(k[0].toUpperCase()+k.slice(1));if(k==="saves"&&c)b.append(el("i"));return b}))}
+const force=()=>{drawn="";draw()};
+function draw(){if(!S)return;theme();setup=!S.hub;const key=JSON.stringify([S.hub,S.hubError,S.games,S.devices.map(d=>[d.id,on(d),d.name,d.synced,d.version]),S.request,S.request.id&&S.at-S.request.time<180,S.update,S.mine,S.log,tab,open_,Math.floor(Date.now()/6e4)]);if(key===drawn)return;
+  // Don't redraw under someone's finger: a waiting second tap, or typing.
+  const a=document.activeElement;if(drawn&&(m.querySelector('[data-s="1"]')||a&&(a.tagName==="SELECT"||a.tagName==="INPUT"&&a.type!=="checkbox"))){if(a&&a.id==="gq"&&refill)refill();return}
+  if(drawn&&tab==="activity"&&!setup&&feed&&feed.isConnected){drawn=key;nav();feed.check(S.log);return}
+  if(drawn&&(tab==="settings"||open_&&(["cover","options","diff"].includes(view)))&&!setup)return;
+  drawn=key;const y=m.scrollTop;nav();const typing=a&&["gq","vq"].includes(a.id)&&m.contains(a)&&{id:a.id,at:a.selectionStart};
+  if(setup){busyBar(false,0);m.replaceChildren(el("h1",{textContent:"PyroSync"}),el("p",{cls:"dim",textContent:"Connect to the share your PCs use."}),...form(true));return}
+  const bar=S.hubError&&el("div",{cls:"note warn",textContent:S.hubError.replace(/ Your saves stay.*$/,"")+(tab==="settings"?"":" Away from home? Turn on Tailscale.")});
+  const body=tab==="settings"?settings():tab==="activity"?activity():S.hubError&&!S.games.length?[el("h1",{textContent:"Saves",style:"margin-bottom:16px"})]:open_?detail():saves();
+  m.replaceChildren(...(bar?[body[0],bar,...body.slice(1)]:body));m.scrollTop=y;showWork();const q=typing&&document.getElementById(typing.id);if(q){q.focus();q.setSelectionRange(typing.at,typing.at)}}
+window.goBack=()=>{if(setup)return false;if(open_&&(["cover","options","diff"].includes(view))){view="history";force();m.scrollTop=0;return true}if(open_){open_=null;force();m.scrollTop=0;return true}if(tab!=="saves"){tab="saves";force();return true}return false};
+// What goes on now: this app's own refresh, a sync somebody asked for, and copying on the PCs.
+function phoneWork(){if(!S||setup)return"";if(S.old)return"Updating, this is from "+when(S.at);
+  const w=[];for(const g of S.games){for(const d of g.devices){const o=S.devices.find(x=>x.name===d.device);if(o&&on(o)&&(d.status==="settling"||d.status==="arriving"))w.push(d.device+" is "+(d.status==="settling"?"uploading ":"downloading ")+g.name)}
+    for(const d of g.mods?g.mods.devices:[]){const o=S.devices.find(x=>x.name===d.device);if(o&&on(o)&&(d.status==="sending"||d.status==="getting"))w.push(d.device+" is "+(d.status==="sending"?"uploading":"downloading")+" mods for "+g.name)}}
+  const r=S.request;if(!w.length&&r&&r.id&&S.at-r.time<180){const l=S.devices.filter(on),k=l.filter(d=>d.synced===r.id).length;if(k<l.length)w.push("Syncing, "+k+" of "+l.length+" devices done")}
+  return w.length?w[0]+(w.length>1?" and "+(w.length-1)+" more":""):""}
+function showWork(){const t=phoneWork();busyBar(!!t,0);const n=$("#workNote");if(n&&n.dataset.t!==t){n.dataset.t=t;n.replaceChildren(...(t?[spin(),t]:[]));n.hidden=!t}}
+async function poll(){const began=Date.now();if(!document.hidden&&!busy){try{const s=await api("state");fails=0;if(!busy){const o=S&&open_&&S.games.find(g=>g.id===open_),n=s.games.find(g=>g.id===open_);
+      if(s.hubError&&S&&S.hub){s.games=S.games;s.devices=S.devices;s.log=S.log}
+      S=s;draw();showWork();if(!s.hubError&&!s.old){const w=JSON.stringify(s.games.map(g=>[g.name,g.status,g.latest,g.devices.map(d=>[d.running,d.latest])]));if(w!==sent){sent=w;api("widget").then(x=>A.widget(JSON.stringify(x))).catch(()=>{})}}if(o&&n&&(o.count!==n.count||o.heads.join()!==n.heads.join()))load()}}catch(e){if(++fails===3)A.restart()}}
+  const took=Date.now()-began;setTimeout(poll,S&&S.old?0:Math.min(10000,Math.max(2500,took*4)))}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)drawn=""});
+m.append(el("p",{cls:"dim"},spin(),"Connecting…"));busyBar(true,0);poll();
+</script></body></html>

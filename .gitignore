@@ -1,0 +1,8 @@
+/dist/
+/pyrosync
+/PyroSync.exe
+android/build/
+*.apk
+*.keystore
+*.key
+password.txt
